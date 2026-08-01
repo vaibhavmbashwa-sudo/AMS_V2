@@ -1,0 +1,15 @@
+.DS_Store
+.metadata/
+
+# STM32CubeIDE build output
+**/Debug/
+**/Release/
+
+# Common generated build artifacts
+*.o
+*.d
+*.su
+*.cyclo
+*.elf
+*.list
+*.map
