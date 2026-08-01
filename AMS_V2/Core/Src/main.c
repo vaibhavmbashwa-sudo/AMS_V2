@@ -45,6 +45,13 @@
 #define AVG_SLOPE (4.3F)
 #define V_AT_25C  (1.43F)
 #define V_REF_INT (1.2F)
+#define SDC_CELL_OV_TRIP_V     (4.20F)
+#define SDC_CELL_OV_CLEAR_V    (4.15F)
+#define SDC_CELL_UV_TRIP_V     (2.60F)
+#define SDC_CELL_UV_CLEAR_V    (2.70F)
+#define SDC_CELL_TEMP_TRIP_C   (60.0F)
+#define SDC_CELL_TEMP_CLEAR_C  (55.0F)
+#define SDC_MIN_VALID_CELL_V   (1.00F)
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -79,7 +86,7 @@ uint8_t Charge_FullAmp = 0;
 uint8_t Charge_1Amp = 0;
 uint8_t SDC_Temp_CHECK = 0;
 uint8_t SDC_FLAG =0;
-uint8_t SDC_V_CHECK = 1;
+uint8_t SDC_V_CHECK = 0;
 uint8_t FAN_CTRL=0;
 uint8_t FAN_CTRL1=0;
 uint8_t FAN_CTRL2=0;
@@ -89,6 +96,10 @@ uint8_t FAN_CTRL5=0;
 int az,all;
 
 volatile int chargerRxCount =0;
+volatile uint32_t Debug_CurrentReadCalls = 0u;
+volatile uint32_t Debug_VoltageReadCalls = 0u;
+volatile uint32_t Debug_TempServiceCalls = 0u;
+volatile uint32_t Debug_MixedChainRecoveryCount = 0u;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -100,6 +111,85 @@ void PeriphCommonClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static void SDC_UpdateFlags(void)
+{
+  SEG_PARAMS *segments[] = {&SEG1, &SEG2, &SEG3, &SEG4, &SEG5};
+  uint8_t voltageTrip = 0u;
+  uint8_t voltageClear = 1u;
+  uint8_t validVoltageCount = 0u;
+  uint8_t tempTrip = 0u;
+  uint8_t tempClear = 1u;
+  uint8_t validTempCount = 0u;
+
+  for (uint8_t seg = 0u; seg < 5u; seg++)
+  {
+    for (uint8_t cell = 0u; cell < 12u; cell++)
+    {
+      float cellVoltage = segments[seg]->CELL_V[cell];
+      float cellTemp = segments[seg]->CELL_T[cell];
+
+      /*
+       * Ignore zero/uninitialized voltage values. The 6830 read path can leave
+       * cells at 0.0 before the first valid PEC-good read; that must not create
+       * a false undervoltage latch.
+       */
+      if (cellVoltage > SDC_MIN_VALID_CELL_V)
+      {
+        validVoltageCount++;
+
+        if ((cellVoltage >= SDC_CELL_OV_TRIP_V) || (cellVoltage <= SDC_CELL_UV_TRIP_V))
+        {
+          voltageTrip = 1u;
+        }
+
+        if ((cellVoltage > SDC_CELL_OV_CLEAR_V) || (cellVoltage < SDC_CELL_UV_CLEAR_V))
+        {
+          voltageClear = 0u;
+        }
+      }
+
+      /*
+       * Ignore exact 0.0 C as startup/uninitialized data. If your real pack can
+       * legitimately run exactly at 0 C and you need that included, replace this
+       * validity check with a read-valid flag from the 6830 temp service.
+       */
+      if (cellTemp != 0.0F)
+      {
+        validTempCount++;
+
+        if (cellTemp >= SDC_CELL_TEMP_TRIP_C)
+        {
+          tempTrip = 1u;
+        }
+
+        if (cellTemp > SDC_CELL_TEMP_CLEAR_C)
+        {
+          tempClear = 0u;
+        }
+      }
+    }
+  }
+
+  if (voltageTrip != 0u)
+  {
+    SDC_V_CHECK = 1u;
+  }
+  else if ((voltageClear != 0u) && (validVoltageCount > 0u))
+  {
+    SDC_V_CHECK = 0u;
+  }
+
+  if (tempTrip != 0u)
+  {
+    SDC_Temp_CHECK = 1u;
+  }
+  else if ((tempClear != 0u) && (validTempCount > 0u))
+  {
+    SDC_Temp_CHECK = 0u;
+  }
+
+  SDC_FLAG = ((SDC_V_CHECK != 0u) || (SDC_Temp_CHECK != 0u)) ? 1u : 0u;
+}
 
 /* USER CODE END 0 */
 
@@ -148,6 +238,7 @@ int main(void)
   MX_ADC1_Init();
   MX_TIM6_Init();
   /* USER CODE BEGIN 2 */
+  HAL_GPIO_WritePin(AMS_Fault_GPIO_Port, AMS_Fault_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(CS1_GPIO_Port, CS1_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(CS2_GPIO_Port,CS2_Pin,GPIO_PIN_SET);
   HAL_TIM_Base_Start(&htim2);
@@ -180,10 +271,10 @@ int main(void)
    * send valid payloads for both devices in the same frame.
    */
   /*
-   * Set this to the number of ADBMS6830 devices physically present after the
-   * ADBMS2950 in the daisy chain. Current bench setup: 3. Full stack later: up to 5.
+   * Set this to the number of ADBMS6830 devices physically present before the
+   * ADBMS2950 in the daisy chain. Current full setup: 5.
    */
-  uint8_t active6830Count = 3u;
+  uint8_t active6830Count = 5u;
   uint8_t cfgA6830[5][6] =
   {
     {0x80, 0x00, 0x00, 0xFF, 0x03, 0x07},
@@ -220,9 +311,11 @@ int main(void)
 	  mixedChainTim5TicksPerUs = 1u;
   }
   uint32_t mixedChainCurrentPeriodTicks = 2500u * mixedChainTim5TicksPerUs;  /* 400 Hz */
-  uint32_t mixedChainVoltagePeriodTicks = 20000u * mixedChainTim5TicksPerUs; /* 20 ms */
+  uint32_t mixedChainVoltagePeriodTicks = 250000u * mixedChainTim5TicksPerUs; /* 250 ms */
+  uint32_t mixedChainTempPeriodTicks = 250000u * mixedChainTim5TicksPerUs;    /* 250 ms temp service */
   uint32_t mixedChainNextCurrentTick = __HAL_TIM_GET_COUNTER(&htim5);
   uint32_t mixedChainNextVoltageTick = mixedChainNextCurrentTick;
+  uint32_t mixedChainNextTempTick = mixedChainNextCurrentTick;
 
 
 //  cantestFraming();
@@ -235,10 +328,12 @@ int main(void)
 //	  while(1)
 //	  if(balancingState==0)
 //	  	  {
+	  SDC_UpdateFlags();
+	  AMS_SAFE = SDC_FLAG;
 	  if(SDC_FLAG){
-		  HAL_GPIO_WritePin(AMS_Fault_GPIO_Port, AMS_Fault_Pin, GPIO_PIN_SET);
-	  } else {
 		  HAL_GPIO_WritePin(AMS_Fault_GPIO_Port, AMS_Fault_Pin, GPIO_PIN_RESET);
+	  } else {
+		  HAL_GPIO_WritePin(AMS_Fault_GPIO_Port, AMS_Fault_Pin, GPIO_PIN_SET);
 	  }
 
 	  Fan_All(FAN_CTRL);
@@ -286,18 +381,23 @@ int main(void)
 
 		  if ((int32_t)(mixedChainNowTick - mixedChainNextCurrentTick) >= 0)
 		  {
+			  Debug_CurrentReadCalls++;
 			  MixedChain_Read2950CurrentOnly();
+			  CAN_AccuStatTX_400Hz();
 			  mixedChainNextCurrentTick += mixedChainCurrentPeriodTicks;
 		  }
 
 		  if ((int32_t)(mixedChainNowTick - mixedChainNextVoltageTick) >= 0)
 		  {
+			  Debug_VoltageReadCalls++;
 			  MixedChain_Read6830CellsOnly();
 			  mixedChainNextVoltageTick += mixedChainVoltagePeriodTicks;
 
 			  if ((MixedChain_6830_LastReadValid[0] == 0u) ||
 			      (MixedChain_6830_LastReadValid[1] == 0u) ||
 			      (MixedChain_6830_LastReadValid[2] == 0u) ||
+			      (MixedChain_6830_LastReadValid[3] == 0u) ||
+			      (MixedChain_6830_LastReadValid[4] == 0u) ||
 			      (MixedChain_2950_LastReadValid == 0u))
 			  {
 				  if (mixedChainBadReadCount < 255u)
@@ -311,8 +411,16 @@ int main(void)
 			  }
 		  }
 
+		  if ((int32_t)(mixedChainNowTick - mixedChainNextTempTick) >= 0)
+		  {
+			  Debug_TempServiceCalls++;
+			  MixedChain_Service6830Temps();
+			  mixedChainNextTempTick += mixedChainTempPeriodTicks;
+		  }
+
 		  if (mixedChainBadReadCount >= 20u)
 		  {
+			  Debug_MixedChainRecoveryCount++;
 			  MixedChain_SendAllConfigA(cfgA6830);
 			  MixedChain_SendAllConfigB(cfgB6830);
 			  BMS2950_StartContinuousCurrentConversion();
@@ -321,6 +429,7 @@ int main(void)
 			  mixedChainLastAdcRestartMs = mixedChainNowMs;
 			  mixedChainNextCurrentTick = __HAL_TIM_GET_COUNTER(&htim5) + mixedChainCurrentPeriodTicks;
 			  mixedChainNextVoltageTick = __HAL_TIM_GET_COUNTER(&htim5) + mixedChainVoltagePeriodTicks;
+			  mixedChainNextTempTick = __HAL_TIM_GET_COUNTER(&htim5) + mixedChainTempPeriodTicks;
 			  mixedChainBadReadCount = 0u;
 		  }
 		  /* No fixed HAL_Delay here: current sampling is scheduled at 400 Hz. */

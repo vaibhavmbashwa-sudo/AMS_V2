@@ -105,7 +105,7 @@ static uint8_t mixed_chain_6830_configb_payloads[MIXED_CHAIN_ADBMS6830_IC][MIXED
 static uint8_t mixed_chain_6830_configa_payload_valid[MIXED_CHAIN_ADBMS6830_IC];
 static uint8_t mixed_chain_6830_configb_payload_valid[MIXED_CHAIN_ADBMS6830_IC];
 
-uint8_t MixedChain_Active6830Count = 3u;
+uint8_t MixedChain_Active6830Count = 5u;
 int16_t MixedChain_6830_CellCodes[MIXED_CHAIN_MAX_ADBMS6830_IC][16];
 uint8_t MixedChain_LastReadPackets[MIXED_CHAIN_TOTAL_IC][MIXED_CHAIN_PACKET_BYTES];
 uint8_t MixedChain_LastReadPecError[MIXED_CHAIN_TOTAL_IC];
@@ -125,6 +125,8 @@ uint8_t MixedChain_DebugNonzeroMask[4];
 uint8_t MixedChain_DebugPecOkMask[4];
 uint32_t MixedChain_2950_LastCurrentCode = 0u;
 float MixedChain_2950_LastCurrentA = 0.0f;
+uint8_t MixedChain_6830_TempMuxIndex = 0u;
+uint8_t MixedChain_6830_TempReadValid[MIXED_CHAIN_MAX_ADBMS6830_IC];
 
 static SEG_PARAMS *mixed_chain_seg_params[MIXED_CHAIN_MAX_ADBMS6830_IC] =
 {
@@ -456,6 +458,129 @@ static float mixed_chain_get_6830_voltage(int16_t code)
   return ((code + 10000) * 0.000150f);
 }
 
+static uint8_t mixed_chain_reverse4bits(uint8_t x)
+{
+  static const uint8_t rev4_lut[16] =
+  {
+    0x0u, 0x8u, 0x4u, 0xCu,
+    0x2u, 0xAu, 0x6u, 0xEu,
+    0x1u, 0x9u, 0x5u, 0xDu,
+    0x3u, 0xBu, 0x7u, 0xFu
+  };
+
+  return rev4_lut[x & 0x0Fu];
+}
+
+static float mixed_chain_get_temp_from_voltage(float voltage)
+{
+  float coeffs[7];
+  float offset;
+  float v_prime;
+  float temp;
+
+  if (voltage > 2.3299f)
+  {
+    offset = 2.448116f;
+    coeffs[0] = -40.0f;
+    coeffs[1] = -277.02597f;
+    coeffs[2] = -2158.7002f;
+    coeffs[3] = -57401.977f;
+    coeffs[4] = -336871.0f;
+    coeffs[5] = 4091673.8f;
+    coeffs[6] = 32178934.0f;
+  }
+  else if (voltage > 2.0638f)
+  {
+    offset = 2.329855f;
+    coeffs[0] = -15.0f;
+    coeffs[1] = -35.84161f;
+    coeffs[2] = 2084.3179f;
+    coeffs[3] = 16646.664f;
+    coeffs[4] = 19478.951f;
+    coeffs[5] = -196392.22f;
+    coeffs[6] = -501810.7f;
+  }
+  else if (voltage > 1.6991f)
+  {
+    offset = 2.063768f;
+    coeffs[0] = 10.0f;
+    coeffs[1] = -125.60757f;
+    coeffs[2] = -1229.5671f;
+    coeffs[3] = -11787.77f;
+    coeffs[4] = -52521.227f;
+    coeffs[5] = -111740.266f;
+    coeffs[6] = -91734.23f;
+  }
+  else if (voltage > 1.5020f)
+  {
+    offset = 1.699130f;
+    coeffs[0] = 40.0f;
+    coeffs[1] = -78.087166f;
+    coeffs[2] = 548.28186f;
+    coeffs[3] = 1052.2971f;
+    coeffs[4] = -9148.8f;
+    coeffs[5] = 7719.947f;
+    coeffs[6] = 212690.75f;
+  }
+  else if (voltage > 1.3936f)
+  {
+    offset = 1.502029f;
+    coeffs[0] = 65.0f;
+    coeffs[1] = 31.022549f;
+    coeffs[2] = 10350.445f;
+    coeffs[3] = 122236.35f;
+    coeffs[4] = -205808.05f;
+    coeffs[5] = -9048350.0f;
+    coeffs[6] = -27475272.0f;
+  }
+  else
+  {
+    offset = 1.393623f;
+    coeffs[0] = 90.0f;
+    coeffs[1] = 300.7878f;
+    coeffs[2] = 52135.133f;
+    coeffs[3] = 1725735.5f;
+    coeffs[4] = 31025744.0f;
+    coeffs[5] = 288140380.0f;
+    coeffs[6] = 1082880500.0f;
+  }
+
+  v_prime = voltage - offset;
+  temp = coeffs[6];
+  for (int8_t i = 5; i >= 0; i--)
+  {
+    temp = temp * v_prime + coeffs[i];
+  }
+
+  return temp;
+}
+
+static float mixed_chain_v_to_temp(float x)
+{
+  return mixed_chain_get_temp_from_voltage(x);
+}
+
+static void mixed_chain_make_temp_configa_payload(uint8_t mux_index,
+                                                  uint8_t payload[MIXED_CHAIN_DATA_BYTES])
+{
+  uint16_t gpo_bits;
+  uint8_t mux_value = (uint8_t)(mux_index - 1u);
+
+  /*
+   * Matches AMS_v1:
+   *   ic[i].tx_cfga.gpo = (((reverse4bits(value) << 5) & 0x3FF) | 0x21F)
+   * where value is 0..11.
+   */
+  gpo_bits = (uint16_t)((((uint16_t)mixed_chain_reverse4bits(mux_value) << 5u) & 0x03FFu) | 0x021Fu);
+
+  payload[0] = 0x80u; /* REFON */
+  payload[1] = 0x00u;
+  payload[2] = 0x00u;
+  payload[3] = (uint8_t)(gpo_bits & 0xFFu);
+  payload[4] = (uint8_t)((gpo_bits >> 8u) & 0x03u);
+  payload[5] = 0x07u; /* FC = 7, same as existing cfgA6830 payload */
+}
+
 static uint8_t mixed_chain_packet_has_nonzero_data(uint8_t packet[MIXED_CHAIN_PACKET_BYTES])
 {
   for (uint8_t byte = 0u; byte < MIXED_CHAIN_DATA_BYTES; byte++)
@@ -718,7 +843,7 @@ void MixedChain_Read6830CellsOnly(void)
   uint8_t packets[MIXED_CHAIN_TOTAL_IC][MIXED_CHAIN_PACKET_BYTES];
   uint8_t selected_6830_slot;
   uint8_t used_slots[MIXED_CHAIN_TOTAL_IC];
-  uint8_t packet_count = MixedChain_Active6830Count;
+  uint8_t packet_count = mixed_chain_total_ic();
   uint8_t commands[4][2] =
   {
     {0x00, 0x04}, /* 6830: RDCVA */
@@ -760,7 +885,7 @@ void MixedChain_Read6830CellsOnly(void)
 
     for (uint8_t adbms6830_index = 0u; adbms6830_index < MixedChain_Active6830Count; adbms6830_index++)
     {
-      selected_6830_slot = mixed_chain_find_nonzero_6830_slot(adbms6830_index,
+      selected_6830_slot = mixed_chain_find_nonzero_6830_slot(mixed_chain_get_6830_rx_slot(adbms6830_index),
                                                               packet_count,
                                                               packets,
                                                               used_slots);
@@ -781,6 +906,82 @@ void MixedChain_Read6830CellsOnly(void)
   }
 
   mixed_chain_update_segments_from_6830_cells();
+}
+
+void MixedChain_Service6830Temps(void)
+{
+  static uint8_t phase = 0u;
+  static uint8_t mux_value = 1u;
+  static uint32_t conversion_start_ms = 0u;
+
+  uint8_t temp_cfgA[MIXED_CHAIN_MAX_ADBMS6830_IC][MIXED_CHAIN_DATA_BYTES];
+  uint8_t packets[MIXED_CHAIN_TOTAL_IC][MIXED_CHAIN_PACKET_BYTES];
+  uint8_t adax_gpio10[2] = {0x04, 0x1A}; /* ADAX: AUX_OW_OFF, PUP_DOWN, GPIO10 */
+  uint8_t rdauxd[2] = {0x00, 0x1F};
+  uint32_t now_ms;
+  int16_t aux_code;
+  float temp_voltage;
+
+  if (MixedChain_Active6830Count == 0u)
+  {
+    return;
+  }
+
+  now_ms = HAL_GetTick();
+
+  if (phase == 0u)
+  {
+    for (uint8_t ic = 0u; ic < MIXED_CHAIN_MAX_ADBMS6830_IC; ic++)
+    {
+      mixed_chain_make_temp_configa_payload(mux_value, temp_cfgA[ic]);
+    }
+
+    MixedChain_SendAllConfigA(temp_cfgA);
+    MixedChain_SendCommand(adax_gpio10);
+
+    MixedChain_6830_TempMuxIndex = (uint8_t)(mux_value - 1u);
+    conversion_start_ms = now_ms;
+    phase = 1u;
+    return;
+  }
+
+  if ((uint32_t)(now_ms - conversion_start_ms) < 8u)
+  {
+    return;
+  }
+
+  MixedChain_ReadPackets(rdauxd,
+                         packets,
+                         MixedChain_LastReadPecError,
+                         MixedChain_LastReadCmdCounter);
+
+  for (uint8_t ic = 0u; ic < MixedChain_Active6830Count; ic++)
+  {
+    MixedChain_6830_TempReadValid[ic] = 0u;
+
+    if ((MixedChain_LastReadPecError[ic] == 0u) &&
+        (mixed_chain_packet_has_candidate_data(packets[ic]) != 0u))
+    {
+      /*
+       * RDAUXD maps AUX code 9 to bytes 0..1 in the ADI parser.
+       * The existing temp mux code uses aux.a_codes[9].
+       */
+      aux_code = (int16_t)((uint16_t)packets[ic][0] |
+                           ((uint16_t)packets[ic][1] << 8u));
+      temp_voltage = mixed_chain_get_6830_voltage(aux_code);
+      mixed_chain_seg_params[ic]->CELL_T[mux_value - 1u] =
+        mixed_chain_v_to_temp(temp_voltage);
+      MixedChain_6830_TempReadValid[ic] = 1u;
+    }
+  }
+
+  mux_value++;
+  if (mux_value > 12u)
+  {
+    mux_value = 1u;
+  }
+
+  phase = 0u;
 }
 
 void BMS2950_StartCurrentConversion(void)
@@ -822,17 +1023,21 @@ void BMS2950_PrepareConfig(void)
       adi2950_init_config(1, &IC2950[0]);
 
       /*
-       * The ADBMS2950 is physically first in this chain:
-       *   MCU -> ADBMS2950 -> ADBMS6830 -> ADBMS6830 -> ADBMS6830
+       * Current hardware order:
+       *   MCU -> 5x ADBMS6830 -> ADBMS2950
        *
-       * The ADI 2950 source marks COMMBK_ON as required when running in a
-       * daisy chain. Without this, the downstream 6830s may wake/blink but
-       * their read packets do not propagate back as valid cell data.
+       * The 2950 is the last device, so it is not bridging communication to
+       * downstream ICs. Keep COMMBK off for this topology.
        */
-      IC2950[0].tx_cfga.commbk = COMMBK_ON;
+      IC2950[0].tx_cfga.commbk = COMMBK_OFF;
       IC2950[0].tx_cfga.spi3w = FOUR_WIRE;
 
-      adbms_init_loop();
+      /*
+       * Do not call the standalone 6830 init path in the mixed chain. It writes
+       * config as if only 6830s exist and can break the 5x6830 + 2950 frame
+       * alignment. main.c sends mixed-chain WRCFGA/WRCFGB after this function.
+       */
+      /* adbms_init_loop(); */
       /* adBms6830_init_config(MIXED_CHAIN_ADBMS6830_IC, &IC6830[0]); */
       /* adBms6830_init_config(5, ); */
 

@@ -37,7 +37,7 @@ typedef struct {
    FDCAN_TxHeaderTypeDef header;
    }CanTxMsg;
 
-extern CanTxMsg canSeg1, canSeg2, canSeg3, canSeg4, canSeg5, canAccuStat, canStat, canChargeStat;
+extern CanTxMsg canSeg1, canSeg2, canSeg3, canSeg4, canSeg5, canAccuStat, canAccuBalancing, canStat, canChargeStat;
 extern FDCAN_TxHeaderTypeDef TxHeader1;
 extern uint8_t ChargerTxData[12];
 
@@ -51,6 +51,7 @@ void cantestFraming(void);
 void canFraming (void);
 void CAN_Data_Init (void);
 void CAN_DataTX_1s (void);
+void CAN_AccuStatTX_400Hz(void);
 void CAN_Charger_Init (void);
 void CAN_Charger_transmit(void);
 /* USER CODE END Includes */
@@ -75,4 +76,3 @@ void MX_FDCAN2_Init(void);
 #endif
 
 #endif /* __FDCAN_H__ */
-

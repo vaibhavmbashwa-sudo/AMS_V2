@@ -208,6 +208,7 @@ void MixedChain_SendAllConfigB(uint8_t adbms6830_payloads[5][6]);
 void MixedChain_Read2950CurrentAnd6830Cells(void);
 void MixedChain_Read2950CurrentOnly(void);
 void MixedChain_Read6830CellsOnly(void);
+void MixedChain_Service6830Temps(void);
 extern uint8_t MixedChain_Active6830Count;
 extern int16_t MixedChain_6830_CellCodes[5][16];
 extern uint8_t MixedChain_LastReadPackets[6][8];
@@ -221,6 +222,8 @@ extern uint8_t MixedChain_DebugNonzeroMask[4];
 extern uint8_t MixedChain_DebugPecOkMask[4];
 extern uint32_t MixedChain_2950_LastCurrentCode;
 extern float MixedChain_2950_LastCurrentA;
+extern uint8_t MixedChain_6830_TempMuxIndex;
+extern uint8_t MixedChain_6830_TempReadValid[5];
 
 
 #endif

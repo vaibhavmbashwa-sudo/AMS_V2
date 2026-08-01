@@ -21,7 +21,7 @@
 #include "fdcan.h"
 
 /* USER CODE BEGIN 0 */
-CanTxMsg canSeg1, canSeg2, canSeg3, canSeg4, canSeg5, canAccuStat, canStat, canChargeStat;
+CanTxMsg canSeg1, canSeg2, canSeg3, canSeg4, canSeg5, canAccuStat, canAccuBalancing, canStat, canChargeStat;
 
 SEG_BSTAT *segstat_list[] = {
 		&SEG1_B,
@@ -282,6 +282,35 @@ void HAL_FDCAN_MspDeInit(FDCAN_HandleTypeDef* fdcanHandle)
 /* USER CODE BEGIN 1 */
 uint8_t prevTx = 0;
 
+static float CAN_GetTotalVoltage(void)
+{
+	float totalVoltage = 0.0f;
+
+	for (int i = 0; i <= 11; i++)
+	{
+		totalVoltage += SEG1.CELL_V[i];
+		totalVoltage += SEG2.CELL_V[i];
+		totalVoltage += SEG3.CELL_V[i];
+		totalVoltage += SEG4.CELL_V[i];
+		totalVoltage += SEG5.CELL_V[i];
+	}
+
+	return totalVoltage;
+}
+
+static void CAN_UpdateAccuStatFrame(void)
+{
+	float totalVoltage = CAN_GetTotalVoltage();
+
+	TSCurrentCAN = (uint16_t) round((TS_Current) * 100);
+	canAccuStat.datas[0] = TSCurrentCAN & 0xFF;
+	canAccuStat.datas[1] = TSCurrentCAN >> 8;
+	canAccuStat.datas[2] = (uint8_t) round((AMS_SOC) * 2);
+	canAccuStat.datas[3] = AMS_SAFE;
+	canAccuStat.datas[4] = (uint8_t) round(totalVoltage);
+	canAccuStat.datas[5] = 0u;
+}
+
 void canFraming(void)
 {
 
@@ -340,22 +369,18 @@ void canFraming(void)
 	for (int j=0; j<9; j=j+2)
 	{
 		SEG_BSTAT *st = segstat_list[j/2];
-		canAccuStat.datas[j] = st->M1to8 ;
-		canAccuStat.datas[j+1] = st->M9to12 ;
+		canAccuBalancing.datas[j] = st->M1to8 ;
+		canAccuBalancing.datas[j+1] = st->M9to12 ;
 	}
 
-	TSCurrentCAN = (uint16_t) round((TS_Current)*100);
-	canAccuStat.datas[10] = TSCurrentCAN & 0xFF;
-	canAccuStat.datas[11] = TSCurrentCAN >> 8;
-	canAccuStat.datas[12] = (uint8_t) round((AMS_SOC)*2); // SOC need to be calculated
-	canAccuStat.datas[13] = AMS_SAFE;
-	canAccuStat.datas[14] = (uint8_t) round((SEG1.IC_T)*4);
-	canAccuStat.datas[15] = (uint8_t) round((SEG2.IC_T)*4);
-	canAccuStat.datas[16] = (uint8_t) round((SEG3.IC_T)*4);
-	canAccuStat.datas[17] = (uint8_t) round((SEG4.IC_T)*4);
-	canAccuStat.datas[18] = (uint8_t) round((SEG5.IC_T)*4);
+	CAN_UpdateAccuStatFrame();
 
-	canAccuStat.datas[19] = (uint8_t) round(TOTAL_VOLTAGE);
+	canAccuBalancing.datas[10] = (uint8_t) round((SEG1.IC_T)*4);
+	canAccuBalancing.datas[11] = (uint8_t) round((SEG2.IC_T)*4);
+	canAccuBalancing.datas[12] = (uint8_t) round((SEG3.IC_T)*4);
+	canAccuBalancing.datas[13] = (uint8_t) round((SEG4.IC_T)*4);
+	canAccuBalancing.datas[14] = (uint8_t) round((SEG5.IC_T)*4);
+	canAccuBalancing.datas[15] = 0u;
 //	canAccuStat.datas[19] = 0xA7;
 
 	canChargeStat.datas[0] = ((uint16_t) round((AMS_Charg_V)*100)) & 0xFF;
@@ -489,12 +514,22 @@ void CAN_Data_Init (void)
 	canAccuStat.header.Identifier = 0x0F0;
 	canAccuStat.header.IdType = FDCAN_STANDARD_ID;
 	canAccuStat.header.TxFrameType = FDCAN_DATA_FRAME;
-	canAccuStat.header.DataLength = FDCAN_DLC_BYTES_20;
+	canAccuStat.header.DataLength = FDCAN_DLC_BYTES_6;
 //	canAccuStat.header.ErrorStateIndicator = FDCAN_ESI_ACTIVE;
 	canAccuStat.header.BitRateSwitch = FDCAN_BRS_OFF;
 	canAccuStat.header.FDFormat = FDCAN_FD_CAN;
 //	canAccuStat.header.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
 //	canAccuStat.header.MessageMarker = 0;
+
+	canAccuBalancing.header.Identifier = 0x115;
+	canAccuBalancing.header.IdType = FDCAN_STANDARD_ID;
+	canAccuBalancing.header.TxFrameType = FDCAN_DATA_FRAME;
+	canAccuBalancing.header.DataLength = FDCAN_DLC_BYTES_16;
+//	canAccuBalancing.header.ErrorStateIndicator = FDCAN_ESI_ACTIVE;
+	canAccuBalancing.header.BitRateSwitch = FDCAN_BRS_OFF;
+	canAccuBalancing.header.FDFormat = FDCAN_FD_CAN;
+//	canAccuBalancing.header.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
+//	canAccuBalancing.header.MessageMarker = 0;
 
 	canStat.header.Identifier = 0x0FA;
 	canStat.header.IdType = FDCAN_STANDARD_ID;
@@ -618,7 +653,7 @@ void CAN_DataTX_1s (void)
 	if(prevTx == 5) {
 		if (HAL_FDCAN_GetTxFifoFreeLevel(&hfdcan2) > 0)
 		{
-			if (HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan2, &canAccuStat.header, canAccuStat.datas)!= HAL_OK)
+			if (HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan2, &canAccuBalancing.header, canAccuBalancing.datas)!= HAL_OK)
 			{
 				Error_Handler();
 			}
@@ -636,6 +671,19 @@ void CAN_DataTX_1s (void)
 			prevTx = 1;
 		}
 
+	}
+}
+
+void CAN_AccuStatTX_400Hz(void)
+{
+	CAN_UpdateAccuStatFrame();
+
+	if (HAL_FDCAN_GetTxFifoFreeLevel(&hfdcan2) > 0)
+	{
+		if (HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan2, &canAccuStat.header, canAccuStat.datas) != HAL_OK)
+		{
+			/* Do not stop acquisition if the 400 Hz telemetry frame is missed. */
+		}
 	}
 }
 /* USER CODE END 1 */
