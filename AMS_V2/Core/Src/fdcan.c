@@ -46,6 +46,7 @@ uint8_t ChargerTxData[12];
 
 
 uint16_t TSCurrentCAN;
+volatile uint32_t Debug_DaqCanTxDropCount = 0u;
 
 
 
@@ -302,7 +303,7 @@ static void CAN_UpdateAccuStatFrame(void)
 {
 	float totalVoltage = CAN_GetTotalVoltage();
 
-	TSCurrentCAN = (uint16_t) round((TS_Current) * 100);
+	TSCurrentCAN = TS_Current * 100.0;
 	canAccuStat.datas[0] = TSCurrentCAN & 0xFF;
 	canAccuStat.datas[1] = TSCurrentCAN >> 8;
 	canAccuStat.datas[2] = (uint8_t) round((AMS_SOC) * 2);
@@ -323,9 +324,9 @@ void canFraming(void)
 		canSeg1.datas[i] = (uint8_t) round((SEG1.CELL_V[i])*50) ;
 		TOTAL_VOLTAGE += SEG1.CELL_V[i];
 
-//		canSeg1.datas[i] = (uint8_t) i++ ;
+
 		canSeg1.datas[i+12] = (uint8_t) round((SEG1.CELL_T[i])*4) ;
-//		TOTAL_VOxxxxLTAGE += SEG1.CELL_V[i];
+
 
 	}
 
@@ -600,7 +601,8 @@ void CAN_DataTX_1s (void)
 		{
 			if (HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan2, &canSeg1.header, canSeg1.datas)!= HAL_OK)
 			{
-				Error_Handler();
+				Debug_DaqCanTxDropCount++;
+				/* Do not stop BMS acquisition if one DAQ frame is missed. */
 			}
 			prevTx = 1;
 		}
@@ -611,7 +613,8 @@ void CAN_DataTX_1s (void)
 		{
 			if (HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan2, &canSeg2.header, canSeg2.datas)!= HAL_OK)
 			{
-				Error_Handler();
+				Debug_DaqCanTxDropCount++;
+				/* Do not stop BMS acquisition if one DAQ frame is missed. */
 			}
 			prevTx = 2;
 		}
@@ -622,7 +625,8 @@ void CAN_DataTX_1s (void)
 		{
 			if (HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan2, &canSeg3.header, canSeg3.datas)!= HAL_OK)
 			{
-				Error_Handler();
+				Debug_DaqCanTxDropCount++;
+				/* Do not stop BMS acquisition if one DAQ frame is missed. */
 			}
 			prevTx = 3;
 		}
@@ -633,7 +637,8 @@ void CAN_DataTX_1s (void)
 		{
 			if (HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan2, &canSeg4.header, canSeg4.datas)!= HAL_OK)
 			{
-				Error_Handler();
+				Debug_DaqCanTxDropCount++;
+				/* Do not stop BMS acquisition if one DAQ frame is missed. */
 			}
 			prevTx = 4;
 		}
@@ -644,7 +649,8 @@ void CAN_DataTX_1s (void)
 		{
 			if (HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan2, &canSeg5.header, canSeg5.datas)!= HAL_OK)
 			{
-				Error_Handler();
+				Debug_DaqCanTxDropCount++;
+				/* Do not stop BMS acquisition if one DAQ frame is missed. */
 			}
 			prevTx = 5;
 		}
@@ -655,7 +661,8 @@ void CAN_DataTX_1s (void)
 		{
 			if (HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan2, &canAccuBalancing.header, canAccuBalancing.datas)!= HAL_OK)
 			{
-				Error_Handler();
+				Debug_DaqCanTxDropCount++;
+				/* Do not stop BMS acquisition if one DAQ frame is missed. */
 			}
 			prevTx = 6;
 		}
@@ -666,7 +673,8 @@ void CAN_DataTX_1s (void)
 		{
 			if (HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan2, &canChargeStat.header, canChargeStat.datas)!= HAL_OK)
 			{
-				Error_Handler();
+				Debug_DaqCanTxDropCount++;
+				/* Do not stop BMS acquisition if one DAQ frame is missed. */
 			}
 			prevTx = 1;
 		}

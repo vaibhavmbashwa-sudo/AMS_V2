@@ -92,6 +92,19 @@ void adBms6830_read_rdacsall_voltage(uint8_t tIC, cell_asic *ic);
 void adBms6830_read_rdasall_voltage(uint8_t tIC, cell_asic *ic);
 void adBms6830_setgpo_69(uint8_t tIC, cell_asic *ic);
 float v2Temp (float x);
+void cellDischarge (uint8_t cic, cell_asic *ic, uint16_t cellD, uint8_t bit);
+void cellDisc (uint8_t cic, uint16_t cellD, uint8_t bit);
+
+//custom func
+float initialSOC(float ocv);
+void coulombSOC(float soc, float I, float batCapacity, float timDelta);
+//float v2Temp(float V);
+float get_temp(float y); // new coeff 2
+float get_temp_from_voltage(float voltage); // new coeff 7
+uint8_t  reverse4bits (uint8_t x);
+void getDCIR(void) ;
+void getSOC(void);
+void updateBalancing(void);
 
 #endif
 /** @}*/

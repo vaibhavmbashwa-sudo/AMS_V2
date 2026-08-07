@@ -104,6 +104,8 @@ static uint8_t mixed_chain_6830_configa_payloads[MIXED_CHAIN_ADBMS6830_IC][MIXED
 static uint8_t mixed_chain_6830_configb_payloads[MIXED_CHAIN_ADBMS6830_IC][MIXED_CHAIN_DATA_BYTES];
 static uint8_t mixed_chain_6830_configa_payload_valid[MIXED_CHAIN_ADBMS6830_IC];
 static uint8_t mixed_chain_6830_configb_payload_valid[MIXED_CHAIN_ADBMS6830_IC];
+static uint8_t mixed_chain_normal_configa_payloads[MIXED_CHAIN_ADBMS6830_IC][MIXED_CHAIN_DATA_BYTES];
+static uint8_t mixed_chain_normal_configa_payload_valid[MIXED_CHAIN_ADBMS6830_IC];
 
 uint8_t MixedChain_Active6830Count = 5u;
 int16_t MixedChain_6830_CellCodes[MIXED_CHAIN_MAX_ADBMS6830_IC][16];
@@ -401,10 +403,41 @@ void MixedChain_SendAllConfigA(uint8_t adbms6830_payloads[MIXED_CHAIN_ADBMS6830_
 
   for (uint8_t ic = 0u; ic < MixedChain_Active6830Count; ic++)
   {
+    memcpy(mixed_chain_normal_configa_payloads[ic], adbms6830_payloads[ic], MIXED_CHAIN_DATA_BYTES);
+    mixed_chain_normal_configa_payload_valid[ic] = 1u;
     mixed_chain_copy_payload(payloads, mixed_chain_adbms6830_slots[ic], adbms6830_payloads[ic]);
   }
 
   MixedChain_SendWritePayloads(command, payloads);
+}
+
+static void mixed_chain_send_temp_configa(uint8_t adbms6830_payloads[MIXED_CHAIN_ADBMS6830_IC][MIXED_CHAIN_DATA_BYTES])
+{
+  uint8_t payloads[MIXED_CHAIN_TOTAL_IC][MIXED_CHAIN_DATA_BYTES] = {0};
+  uint8_t command[2] = {0x00, 0x01};
+
+  adBms2950CreateConfiga(MIXED_CHAIN_ADBMS2950_IC, &IC2950[0]);
+  mixed_chain_copy_payload(payloads, mixed_chain_get_2950_chain_slot(), IC2950[0].configa.tx_data);
+
+  for (uint8_t ic = 0u; ic < MixedChain_Active6830Count; ic++)
+  {
+    mixed_chain_copy_payload(payloads, mixed_chain_adbms6830_slots[ic], adbms6830_payloads[ic]);
+  }
+
+  MixedChain_SendWritePayloads(command, payloads);
+}
+
+static void mixed_chain_restore_normal_configa(void)
+{
+  for (uint8_t ic = 0u; ic < MixedChain_Active6830Count; ic++)
+  {
+    if (mixed_chain_normal_configa_payload_valid[ic] == 0u)
+    {
+      return;
+    }
+  }
+
+  MixedChain_SendAllConfigA(mixed_chain_normal_configa_payloads);
 }
 
 void MixedChain_SendAllConfigB(uint8_t adbms6830_payloads[MIXED_CHAIN_ADBMS6830_IC][MIXED_CHAIN_DATA_BYTES])
@@ -936,7 +969,7 @@ void MixedChain_Service6830Temps(void)
       mixed_chain_make_temp_configa_payload(mux_value, temp_cfgA[ic]);
     }
 
-    MixedChain_SendAllConfigA(temp_cfgA);
+    mixed_chain_send_temp_configa(temp_cfgA);
     MixedChain_SendCommand(adax_gpio10);
 
     MixedChain_6830_TempMuxIndex = (uint8_t)(mux_value - 1u);
@@ -981,6 +1014,7 @@ void MixedChain_Service6830Temps(void)
     mux_value = 1u;
   }
 
+  mixed_chain_restore_normal_configa();
   phase = 0u;
 }
 
@@ -1004,10 +1038,9 @@ void MixedChain_StartContinuous6830CellConversion(void)
 
 void BMS2950_StartContinuousCurrentConversion(void)
 {
-  cmd_description command;
+  uint8_t command[2] = {0x03, 0x70}; /* ADBMS2950 ADI1: RD_ON, OPT4 continuous current */
 
-  ad29BmsWakeupIc(mixed_chain_total_ic());
-  adBms2950_Adi1(MIXED_CHAIN_ADBMS2950_IC, &IC2950[0], RD_ON, 4, &command);
+  MixedChain_SendCommand(command);
   /*
    * Do not block here. main.c already waits after startup, and runtime refresh
    * must not introduce 9 ms gaps in the 400 Hz current sampling schedule.

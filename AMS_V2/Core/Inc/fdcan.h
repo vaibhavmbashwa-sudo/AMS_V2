@@ -54,6 +54,7 @@ void CAN_DataTX_1s (void);
 void CAN_AccuStatTX_400Hz(void);
 void CAN_Charger_Init (void);
 void CAN_Charger_transmit(void);
+void Parse_Charger_Message(uint8_t *Rx);
 /* USER CODE END Includes */
 
 extern FDCAN_HandleTypeDef hfdcan1;

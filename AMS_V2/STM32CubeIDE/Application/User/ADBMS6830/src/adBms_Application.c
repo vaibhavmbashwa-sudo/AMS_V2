@@ -773,7 +773,7 @@ void adBms6830_setgpo_69(uint8_t tIC, cell_asic *ic) {
 					SEG_PARAMS *st = seg_paramst_list[i];
 					tV = getVoltage(ic[i].aux.a_codes[9]);
 					int ind = (int)value;
-					st->CELL_T[ind - 1]=v2Temp(tV);
+					st->CELL_T[ind - 1]=get_temp_from_voltage(tV);
 
 					//IC temp
 					adBmsWakeupIc(tIC);
@@ -790,6 +790,32 @@ void adBms6830_setgpo_69(uint8_t tIC, cell_asic *ic) {
 
 }
 
+
+void cellDischarge (uint8_t cic, cell_asic *ic, uint16_t cellD, uint8_t bit)
+{
+	if (cic >= TOTAL_IC) {
+	           return;
+	       }
+
+	       if (bit) {
+	           ic[cic].tx_cfgb.dcc |= (1U << cellD);
+	       } else {
+	           ic[cic].tx_cfgb.dcc &= ~(1U << cellD);
+	       }
+
+	       adBmsWakeupIc(TOTAL_IC);
+	       adBmsWriteData(TOTAL_IC, &ic[0], WRCFGB, Config, B);
+	       HAL_Delay(1);
+}
+
+void cellDisc (uint8_t cic, uint16_t cellD, uint8_t bit)
+ {
+
+	 cellDischarge(cic, &IC[0], cellD, bit);
+
+ }
+
+//
 float v2Temp (float x)
 {
 	return -2.13555866e-11 * pow(x,5)

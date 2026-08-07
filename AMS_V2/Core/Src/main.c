@@ -52,6 +52,15 @@
 #define SDC_CELL_TEMP_TRIP_C   (60.0F)
 #define SDC_CELL_TEMP_CLEAR_C  (55.0F)
 #define SDC_MIN_VALID_CELL_V   (1.00F)
+#define SDC_VOLTAGE_CHECK_ENABLED  (1u)
+#define SDC_TEMP_CHECK_ENABLED     (1u)
+#define CHARGE_CURRENT_MIN_DA      (20u)   /* 2.0 A, charger protocol uses 0.1 A/bit */
+#define CHARGE_CURRENT_MAX_DA      (45u)   /* 4.5 A */
+#define CHARGE_CURRENT_BALANCE_DA  (10u)   /* 1.0 A */
+#define CHARGE_BALANCE_ON_V        (4.20F)
+#define CHARGE_BALANCE_OFF_V       (4.15F)
+#define FAN_CELL_TEMP_ON_C         (40.0F)
+#define FAN_CELL_TEMP_OFF_C        (37.0F)
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -100,6 +109,8 @@ volatile uint32_t Debug_CurrentReadCalls = 0u;
 volatile uint32_t Debug_VoltageReadCalls = 0u;
 volatile uint32_t Debug_TempServiceCalls = 0u;
 volatile uint32_t Debug_MixedChainRecoveryCount = 0u;
+volatile uint32_t Debug_ChargeBalanceUpdateCount = 0u;
+volatile uint16_t Debug_ChargeBalanceMask[5] = {0u, 0u, 0u, 0u, 0u};
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -127,6 +138,7 @@ static void SDC_UpdateFlags(void)
     {
       float cellVoltage = segments[seg]->CELL_V[cell];
       float cellTemp = segments[seg]->CELL_T[cell];
+      uint8_t tempExcluded = ((seg == 0u) && (cell == 5u)) ? 1u : 0u;
 
       /*
        * Ignore zero/uninitialized voltage values. The 6830 read path can leave
@@ -153,7 +165,7 @@ static void SDC_UpdateFlags(void)
        * legitimately run exactly at 0 C and you need that included, replace this
        * validity check with a read-valid flag from the 6830 temp service.
        */
-      if (cellTemp != 0.0F)
+      if ((tempExcluded == 0u) && (cellTemp != 0.0F))
       {
         validTempCount++;
 
@@ -170,7 +182,11 @@ static void SDC_UpdateFlags(void)
     }
   }
 
-  if (voltageTrip != 0u)
+  if (SDC_VOLTAGE_CHECK_ENABLED == 0u)
+  {
+    SDC_V_CHECK = 0u;
+  }
+  else if (voltageTrip != 0u)
   {
     SDC_V_CHECK = 1u;
   }
@@ -179,7 +195,11 @@ static void SDC_UpdateFlags(void)
     SDC_V_CHECK = 0u;
   }
 
-  if (tempTrip != 0u)
+  if (SDC_TEMP_CHECK_ENABLED == 0u)
+  {
+    SDC_Temp_CHECK = 0u;
+  }
+  else if (tempTrip != 0u)
   {
     SDC_Temp_CHECK = 1u;
   }
@@ -189,6 +209,161 @@ static void SDC_UpdateFlags(void)
   }
 
   SDC_FLAG = ((SDC_V_CHECK != 0u) || (SDC_Temp_CHECK != 0u)) ? 1u : 0u;
+}
+
+static void Charge_UpdateBalancingAndCurrent(uint8_t active6830Count, uint8_t cfgB6830[5][6])
+{
+  SEG_PARAMS *segments[] = {&SEG1, &SEG2, &SEG3, &SEG4, &SEG5};
+  SEG_BSTAT *balanceStats[] = {&SEG1_B, &SEG2_B, &SEG3_B, &SEG4_B, &SEG5_B};
+  static uint16_t dischargeMask[5] = {0u, 0u, 0u, 0u, 0u};
+  static uint8_t chargeWasEnabled = 0u;
+  uint8_t changed = 0u;
+  uint8_t anyDischarge = 0u;
+
+  if (active6830Count > 5u)
+  {
+    active6830Count = 5u;
+  }
+
+  if (Charge_EN == 0u)
+  {
+    for (uint8_t seg = 0u; seg < active6830Count; seg++)
+    {
+      if (dischargeMask[seg] != 0u)
+      {
+        dischargeMask[seg] = 0u;
+        changed = 1u;
+      }
+    }
+
+    AMS_Charg_I = CHARGE_CURRENT_MIN_DA;
+    chargeWasEnabled = 0u;
+  }
+  else
+  {
+    if (chargeWasEnabled == 0u)
+    {
+      AMS_Charg_I = CHARGE_CURRENT_MIN_DA;
+      chargeWasEnabled = 1u;
+    }
+
+    for (uint8_t seg = 0u; seg < active6830Count; seg++)
+    {
+      uint16_t oldMask = dischargeMask[seg];
+
+      for (uint8_t cell = 0u; cell < 12u; cell++)
+      {
+        float cellVoltage = segments[seg]->CELL_V[cell];
+        uint16_t cellBit = (uint16_t)(1u << cell);
+
+        if (cellVoltage >= CHARGE_BALANCE_ON_V)
+        {
+          dischargeMask[seg] |= cellBit;
+        }
+        else if ((cellVoltage > SDC_MIN_VALID_CELL_V) && (cellVoltage <= CHARGE_BALANCE_OFF_V))
+        {
+          dischargeMask[seg] &= (uint16_t)(~cellBit);
+        }
+      }
+
+      if (oldMask != dischargeMask[seg])
+      {
+        changed = 1u;
+      }
+    }
+
+    for (uint8_t seg = 0u; seg < active6830Count; seg++)
+    {
+      if (dischargeMask[seg] != 0u)
+      {
+        anyDischarge = 1u;
+        break;
+      }
+    }
+
+    if (anyDischarge != 0u)
+    {
+      AMS_Charg_I = CHARGE_CURRENT_BALANCE_DA;
+    }
+    else if (AMS_Charg_I < CHARGE_CURRENT_MAX_DA)
+    {
+      AMS_Charg_I++;
+    }
+    else
+    {
+      AMS_Charg_I = CHARGE_CURRENT_MAX_DA;
+    }
+  }
+
+  for (uint8_t seg = 0u; seg < 5u; seg++)
+  {
+    uint16_t mask = (seg < active6830Count) ? dischargeMask[seg] : 0u;
+
+    cfgB6830[seg][4] = (uint8_t)(mask & 0x00FFu);
+    cfgB6830[seg][5] = (uint8_t)((mask >> 8u) & 0x00FFu);
+
+    segments[seg]->BAL_STAT = mask;
+    balanceStats[seg]->M1to8 = (uint8_t)(mask & 0x00FFu);
+    balanceStats[seg]->M9to12 = (uint8_t)((mask >> 8u) & 0x000Fu);
+    Debug_ChargeBalanceMask[seg] = mask;
+  }
+
+  if (changed != 0u)
+  {
+    MixedChain_SendAllConfigB(cfgB6830);
+    Debug_ChargeBalanceUpdateCount++;
+  }
+}
+
+static void Fan_UpdateFromTemps(void)
+{
+  SEG_PARAMS *segments[] = {&SEG1, &SEG2, &SEG3, &SEG4, &SEG5};
+  uint8_t *fanControls[] = {&FAN_CTRL1, &FAN_CTRL2, &FAN_CTRL3, &FAN_CTRL4, &FAN_CTRL5};
+  uint8_t anyFanOn = 0u;
+
+  for (uint8_t seg = 0u; seg < 5u; seg++)
+  {
+    uint8_t fanTrip = 0u;
+    uint8_t fanClear = 1u;
+    uint8_t validTempCount = 0u;
+
+    for (uint8_t cell = 0u; cell < 12u; cell++)
+    {
+      float cellTemp = segments[seg]->CELL_T[cell];
+      uint8_t tempExcluded = ((seg == 0u) && (cell == 5u)) ? 1u : 0u;
+
+      if ((tempExcluded == 0u) && (cellTemp != 0.0F))
+      {
+        validTempCount++;
+
+        if (cellTemp >= FAN_CELL_TEMP_ON_C)
+        {
+          fanTrip = 1u;
+        }
+
+        if (cellTemp > FAN_CELL_TEMP_OFF_C)
+        {
+          fanClear = 0u;
+        }
+      }
+    }
+
+    if (fanTrip != 0u)
+    {
+      *fanControls[seg] = 1u;
+    }
+    else if ((fanClear != 0u) && (validTempCount > 0u))
+    {
+      *fanControls[seg] = 0u;
+    }
+
+    if (*fanControls[seg] != 0u)
+    {
+      anyFanOn = 1u;
+    }
+  }
+
+  FAN_CTRL = anyFanOn;
 }
 
 /* USER CODE END 0 */
@@ -250,7 +425,7 @@ int main(void)
   HAL_GPIO_WritePin(monStat_GPIO_Port, monStat_Pin, GPIO_PIN_SET);
 //
 //  HAL_GPIO_WritePin(AMS_Fault_GPIO_Port, AMS_Fault_Pin, GPIO_PIN_SET);
-  HAL_GPIO_WritePin(CS2_GPIO_Port, CS2_Pin, GPIO_PIN_SET);
+
   HAL_GPIO_WritePin(CAN_EN_CHG_GPIO_Port, CAN_EN_CHG_Pin, GPIO_PIN_RESET);
 //  init_contCurrentConv();
 
@@ -336,6 +511,7 @@ int main(void)
 		  HAL_GPIO_WritePin(AMS_Fault_GPIO_Port, AMS_Fault_Pin, GPIO_PIN_SET);
 	  }
 
+	  Fan_UpdateFromTemps();
 	  Fan_All(FAN_CTRL);
 	  Fan_1(FAN_CTRL1);
 	  Fan_2(FAN_CTRL2);
@@ -391,14 +567,14 @@ int main(void)
 		  {
 			  Debug_VoltageReadCalls++;
 			  MixedChain_Read6830CellsOnly();
+			  Charge_UpdateBalancingAndCurrent(active6830Count, cfgB6830);
 			  mixedChainNextVoltageTick += mixedChainVoltagePeriodTicks;
 
 			  if ((MixedChain_6830_LastReadValid[0] == 0u) ||
 			      (MixedChain_6830_LastReadValid[1] == 0u) ||
 			      (MixedChain_6830_LastReadValid[2] == 0u) ||
 			      (MixedChain_6830_LastReadValid[3] == 0u) ||
-			      (MixedChain_6830_LastReadValid[4] == 0u) ||
-			      (MixedChain_2950_LastReadValid == 0u))
+			      (MixedChain_6830_LastReadValid[4] == 0u))
 			  {
 				  if (mixedChainBadReadCount < 255u)
 				  {
@@ -690,14 +866,15 @@ void Fan_5 (uint8_t FANCtrl5)
 
 void CAN_Charger_transmit(void)
 {
+	uint16_t chargerCurrent = (Charge_EN != 0u) ? AMS_Charg_I : 0u;
+
 	ChargerTxData[0] = (AMS_Charg_V >> 8) & 0xFF;   // Voltage High
 	ChargerTxData[1] = AMS_Charg_V & 0xFF;          // Voltage Low
 
-	ChargerTxData[2] = (AMS_Charg_I >> 8) & 0xFF;   // Current High
-	ChargerTxData[3] = AMS_Charg_I & 0xFF;          // Current Low
+	ChargerTxData[2] = (chargerCurrent >> 8) & 0xFF;   // Current High
+	ChargerTxData[3] = chargerCurrent & 0xFF;          // Current Low
 
-	ChargerTxData[4] = 0x00;   // 0 = Start Charging
-	// TxData[4] = 0x01;   // Stop Charging
+	ChargerTxData[4] = (Charge_EN != 0u) ? 0x00u : 0x01u;   // 0 = Start Charging, 1 = Stop Charging
 
 	ChargerTxData[5] = 0x00;
 	ChargerTxData[6] = 0x00;
@@ -707,7 +884,7 @@ void CAN_Charger_transmit(void)
 	{
 		if (HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan1, &TxHeader1,  ChargerTxData) != HAL_OK)
 		{
-			Error_Handler();
+			/* Do not stop BMS acquisition if one charger command frame is missed. */
 		}
 
 	}
