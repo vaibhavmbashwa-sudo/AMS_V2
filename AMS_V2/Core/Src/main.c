@@ -61,6 +61,9 @@
 #define CHARGE_BALANCE_OFF_V       (4.15F)
 #define FAN_CELL_TEMP_ON_C         (40.0F)
 #define FAN_CELL_TEMP_OFF_C        (37.0F)
+#define SOC_DEFAULT_PERCENT        (50.0F)
+#define SOC_DEFAULT_DCIR_MOHM      (3.0F)
+#define SOC_MIN_VALID_CELL_V       (1.00F)
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -366,6 +369,80 @@ static void Fan_UpdateFromTemps(void)
   FAN_CTRL = anyFanOn;
 }
 
+static float SOC_ClampPercent(float soc)
+{
+  if (soc < 0.0F)
+  {
+    return 0.0F;
+  }
+
+  if (soc > 100.0F)
+  {
+    return 100.0F;
+  }
+
+  return soc;
+}
+
+static float SOC_FromOcvMv(float ocvMv)
+{
+  float soc = 540.44F
+            + (-0.3815F * ocvMv)
+            + (0.000067F * ocvMv * ocvMv);
+
+  return SOC_ClampPercent(soc);
+}
+
+static void SOC_Init(void)
+{
+  SEG_PARAMS *segments[] = {&SEG1, &SEG2, &SEG3, &SEG4, &SEG5};
+
+  for (uint8_t seg = 0u; seg < 5u; seg++)
+  {
+    for (uint8_t cell = 0u; cell < 12u; cell++)
+    {
+      segments[seg]->DCIR[cell] = SOC_DEFAULT_DCIR_MOHM;
+      segments[seg]->SOC[cell] = SOC_DEFAULT_PERCENT;
+      segments[seg]->SOC_OCV[cell] = SOC_DEFAULT_PERCENT;
+      segments[seg]->SOC_CC[cell] = SOC_DEFAULT_PERCENT;
+    }
+  }
+
+  AMS_SOC = SOC_DEFAULT_PERCENT;
+}
+
+static void SOC_UpdateFromVoltage(void)
+{
+  SEG_PARAMS *segments[] = {&SEG1, &SEG2, &SEG3, &SEG4, &SEG5};
+  float socSum = 0.0F;
+  uint8_t validSocCount = 0u;
+
+  for (uint8_t seg = 0u; seg < 5u; seg++)
+  {
+    for (uint8_t cell = 0u; cell < 12u; cell++)
+    {
+      float cellVoltage = segments[seg]->CELL_V[cell];
+
+      if (cellVoltage > SOC_MIN_VALID_CELL_V)
+      {
+        float cellMv = cellVoltage * 1000.0F;
+        float ocvMv = cellMv + (TS_Current * segments[seg]->DCIR[cell]);
+        float soc = SOC_FromOcvMv(ocvMv);
+
+        segments[seg]->SOC_OCV[cell] = soc;
+        segments[seg]->SOC[cell] = soc;
+        socSum += soc;
+        validSocCount++;
+      }
+    }
+  }
+
+  if (validSocCount > 0u)
+  {
+    AMS_SOC = socSum / validSocCount;
+  }
+}
+
 /* USER CODE END 0 */
 
 /**
@@ -476,6 +553,7 @@ int main(void)
   MixedChain_StartContinuous6830CellConversion();
   /* adbms_startCellConv_loop(); */
   HAL_Delay(10);
+  SOC_Init();
 
   uint32_t mixedChainLastAdcRestartMs = HAL_GetTick();
   uint32_t mixedChainLastConfigRefreshMs = HAL_GetTick();
@@ -567,6 +645,7 @@ int main(void)
 		  {
 			  Debug_VoltageReadCalls++;
 			  MixedChain_Read6830CellsOnly();
+			  SOC_UpdateFromVoltage();
 			  Charge_UpdateBalancingAndCurrent(active6830Count, cfgB6830);
 			  mixedChainNextVoltageTick += mixedChainVoltagePeriodTicks;
 

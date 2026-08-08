@@ -45,7 +45,7 @@ uint8_t ChargerTxData[12];
  int a,psr;
 
 
-uint16_t TSCurrentCAN;
+int16_t TSCurrentCAN;
 volatile uint32_t Debug_DaqCanTxDropCount = 0u;
 
 
@@ -302,10 +302,20 @@ static float CAN_GetTotalVoltage(void)
 static void CAN_UpdateAccuStatFrame(void)
 {
 	float totalVoltage = CAN_GetTotalVoltage();
+	float scaledCurrent = TS_Current * 100.0f;
 
-	TSCurrentCAN = TS_Current * 100.0;
-	canAccuStat.datas[0] = TSCurrentCAN & 0xFF;
-	canAccuStat.datas[1] = TSCurrentCAN >> 8;
+	if (scaledCurrent > 32767.0f)
+	{
+		scaledCurrent = 32767.0f;
+	}
+	else if (scaledCurrent < -32768.0f)
+	{
+		scaledCurrent = -32768.0f;
+	}
+
+	TSCurrentCAN = (int16_t) roundf(scaledCurrent);
+	canAccuStat.datas[0] = (uint8_t)(((uint16_t)TSCurrentCAN) & 0xFFu);
+	canAccuStat.datas[1] = (uint8_t)(((uint16_t)TSCurrentCAN) >> 8);
 	canAccuStat.datas[2] = (uint8_t) round((AMS_SOC) * 2);
 	canAccuStat.datas[3] = AMS_SAFE;
 	canAccuStat.datas[4] = (uint8_t) round(totalVoltage);
