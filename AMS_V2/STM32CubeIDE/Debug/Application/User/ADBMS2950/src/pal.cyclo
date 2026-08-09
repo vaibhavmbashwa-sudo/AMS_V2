@@ -1,0 +1,16 @@
+../Application/User/ADBMS2950/src/pal.c:291:6:ad29Delay_ms	2
+../Application/User/ADBMS2950/src/pal.c:314:6:ad29Delay_us	2
+../Application/User/ADBMS2950/src/pal.c:334:6:ad29BmsCsLow	1
+../Application/User/ADBMS2950/src/pal.c:350:6:ad29BmsCsHigh	1
+../Application/User/ADBMS2950/src/pal.c:370:6:ad29spiWriteBytes	1
+../Application/User/ADBMS2950/src/pal.c:392:6:ad29spiWriteReadBytes	1
+../Application/User/ADBMS2950/src/pal.c:413:6:ad29spiReadBytes	1
+../Application/User/ADBMS2950/src/pal.c:431:6:ad29BmsRawWriteRead	1
+../Application/User/ADBMS2950/src/pal.c:450:6:ad29startTimer	1
+../Application/User/ADBMS2950/src/pal.c:467:6:ad29stopTimer	1
+../Application/User/ADBMS2950/src/pal.c:484:10:ad29getTimCount	1
+../Application/User/ADBMS2950/src/pal.c:506:6:ad29BmsWakeupIc	2
+../Application/User/ADBMS2950/src/pal.c:546:7:GPIO_WritePin	1
+../Application/User/ADBMS2950/src/pal.c:572:6:ad29spiTransmit	1
+../Application/User/ADBMS2950/src/pal.c:603:6:ad29spiTransmitReceive	1
+../Application/User/ADBMS2950/src/pal.c:631:6:ad29spiReceive	1

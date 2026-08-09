@@ -1,0 +1,4 @@
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/spi.c:31:6:MX_SPI1_Init	2
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/spi.c:73:6:MX_SPI3_Init	2
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/spi.c:116:6:HAL_SPI_MspInit	3
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/spi.c:186:6:HAL_SPI_MspDeInit	3

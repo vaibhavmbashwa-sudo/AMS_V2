@@ -1,0 +1,7 @@
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/tim.c:34:6:MX_TIM2_Init	40	static
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/tim.c:74:6:MX_TIM3_Init	40	static
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/tim.c:114:6:MX_TIM4_Init	40	static
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/tim.c:154:6:MX_TIM5_Init	40	static
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/tim.c:194:6:MX_TIM6_Init	24	static
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/tim.c:227:6:HAL_TIM_Base_MspInit	40	static
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/tim.c:299:6:HAL_TIM_Base_MspDeInit	16	static

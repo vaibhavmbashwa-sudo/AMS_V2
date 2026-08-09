@@ -1,0 +1,3 @@
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/adc.c:31:6:MX_ADC1_Init	4
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/adc.c:94:6:HAL_ADC_MspInit	5
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/adc.c:153:6:HAL_ADC_MspDeInit	2

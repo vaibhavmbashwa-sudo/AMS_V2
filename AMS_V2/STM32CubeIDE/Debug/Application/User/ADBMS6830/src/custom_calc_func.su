@@ -1,0 +1,5 @@
+../Application/User/ADBMS6830/src/custom_calc_func.c:72:7:getDCIR	72	static
+../Application/User/ADBMS6830/src/custom_calc_func.c:117:7:getSOC	96	static
+../Application/User/ADBMS6830/src/custom_calc_func.c:189:10:reverse4bits	16	static
+../Application/User/ADBMS6830/src/custom_calc_func.c:209:7:get_temp_from_voltage	64	static
+../Application/User/ADBMS6830/src/custom_calc_func.c:291:8:get_temp	40	static

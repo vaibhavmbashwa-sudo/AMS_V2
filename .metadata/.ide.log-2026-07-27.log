@@ -1,0 +1,13 @@
+2026-07-27 22:33:17,457 [INFO] Activator:176 - 
+
+
+2026-07-27 22:33:17,460 [INFO] Activator:177 - !SESSION log4j initialized
+2026-07-27 22:33:21,164 [INFO] LogOutputStream:77 - [STDOUT_REDIRECT] 
+2026-07-27 22:37:41,810 [INFO] Activator:176 - 
+
+
+2026-07-27 22:37:41,812 [INFO] Activator:177 - !SESSION log4j initialized
+2026-07-27 22:37:46,238 [INFO] LogOutputStream:77 - [STDOUT_REDIRECT] 
+2026-07-27 22:40:37,212 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] Jul 27, 2026 10:40:37 PM org.apache.lucene.internal.vectorization.VectorizationProvider lookup
+2026-07-27 22:40:37,216 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] WARNING: Java vector incubator module is not readable. For optimal vector performance, pass '--add-modules jdk.incubator.vector' to enable Vector API.
+2026-07-27 22:40:37,217 [ERROR] LogOutputStream:75 - [STDERR_REDIRECT] 

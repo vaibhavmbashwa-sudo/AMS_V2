@@ -1,0 +1,536 @@
+/**
+********************************************************************************
+*
+* @file:    application.c
+*
+* @brief:   This file contains the application test cases.
+*
+* @details:
+*
+*******************************************************************************
+Copyright(c) 2020 Analog Devices, Inc. All Rights Reserved. This software is
+proprietary & confidential to Analog Devices, Inc. and its licensors. By using
+this software you agree to the terms of the associated Analog Devices License
+Agreement.
+*******************************************************************************
+*/
+/*! \addtogroup Main
+*  @{
+*/
+
+/*! \addtogroup Application
+*  @{
+*/
+/*============= I N C L U D E S =============*/
+/*============== D E F I N E S ===============*/
+/*============= E X T E R N A L S ============*/
+/*============= E N U M E R A T O R S ============*/
+
+#include <adi_2950.h>
+#include <pal.h>
+#include <print_result.h>
+#include "adbms2950.h"
+#include "main.h"
+#include <string.h>
+
+/* #include "adBms_Application.h" */
+
+#include "common.h"
+
+/* #include "adBms6830CmdList.h" */
+/* #include "mcuWrapper.h" */
+/* #include "serialPrintResult.h" */
+/* #include "adBms6830CmdList.h" */
+/* #include "adBms6830GenericType.h" */
+
+#ifdef MBED
+extern Serial pc;
+#endif /* MBED */
+extern float TS_Current;
+
+extern void adbms_init_loop(void);
+/**
+*******************************************************************************
+* @brief Setup Variables
+* The following variables can be modified to configure the software.
+*******************************************************************************
+*/
+
+#define TOTAL_IC_2950 1
+cell_asic_29 IC2950[TOTAL_IC_2950];
+int loop_measurment_count = 10;      /* Loop measurment count (default count)*/
+int loop_measurment_time = 1;        /* milliseconds(mS)*/
+//int loop_count = 0;
+
+#define MIXED_CHAIN_TOTAL_IC      2u
+#define MIXED_CHAIN_ADBMS6830_IC  1u
+#define MIXED_CHAIN_ADBMS2950_IC  1u
+#define MIXED_CHAIN_DATA_BYTES    6u
+#define MIXED_CHAIN_PACKET_BYTES  8u
+#define MIXED_CHAIN_CMD_BYTES     4u
+
+/* cell_asic IC6830[MIXED_CHAIN_ADBMS6830_IC]; */
+
+/*
+ * Physical daisy-chain slot map used by the mixed-chain helper functions.
+ *
+ * Slot 0 follows the ADI example-code convention: IC index 0 is the device
+ * nearest the MCU. The SPI frame is transmitted from the farthest slot down
+ * to slot 0, because the first data packet shifted into a daisy chain is
+ * latched by the last physical IC.
+ *
+ * If your hardware order is different, update only these slot constants.
+ */
+#define MIXED_CHAIN_ADBMS2950_SLOT  0u
+#define MIXED_CHAIN_ADBMS6830_SLOT0 1u
+#define MIXED_CHAIN_ADBMS2950_RX_SLOT  0u
+#define MIXED_CHAIN_ADBMS6830_RX_SLOT0 1u
+
+static const uint8_t mixed_chain_adbms6830_slots[MIXED_CHAIN_ADBMS6830_IC] =
+{
+  MIXED_CHAIN_ADBMS6830_SLOT0
+};
+
+static uint8_t mixed_chain_6830_configa_payloads[MIXED_CHAIN_ADBMS6830_IC][MIXED_CHAIN_DATA_BYTES];
+static uint8_t mixed_chain_6830_configb_payloads[MIXED_CHAIN_ADBMS6830_IC][MIXED_CHAIN_DATA_BYTES];
+static uint8_t mixed_chain_6830_configa_payload_valid[MIXED_CHAIN_ADBMS6830_IC];
+static uint8_t mixed_chain_6830_configb_payload_valid[MIXED_CHAIN_ADBMS6830_IC];
+
+int16_t MixedChain_6830_CellCodes[16];
+uint8_t MixedChain_LastReadPackets[MIXED_CHAIN_TOTAL_IC][MIXED_CHAIN_PACKET_BYTES];
+uint8_t MixedChain_LastReadPecError[MIXED_CHAIN_TOTAL_IC];
+uint8_t MixedChain_LastReadCmdCounter[MIXED_CHAIN_TOTAL_IC];
+uint8_t MixedChain_6830_LastRxSlot = MIXED_CHAIN_ADBMS6830_RX_SLOT0;
+uint8_t MixedChain_6830_LastReadValid = 0u;
+uint8_t MixedChain_2950_LastRxSlot = MIXED_CHAIN_ADBMS2950_RX_SLOT;
+uint8_t MixedChain_2950_LastReadValid = 0u;
+
+static void mixed_chain_copy_payload(uint8_t payloads[MIXED_CHAIN_TOTAL_IC][MIXED_CHAIN_DATA_BYTES],
+                                     uint8_t chain_slot,
+                                     const uint8_t payload[MIXED_CHAIN_DATA_BYTES])
+{
+  if (chain_slot < MIXED_CHAIN_TOTAL_IC)
+  {
+    memcpy(payloads[chain_slot], payload, MIXED_CHAIN_DATA_BYTES);
+  }
+}
+
+static uint8_t mixed_chain_all_payloads_valid(uint8_t valid[MIXED_CHAIN_ADBMS6830_IC])
+{
+  for (uint8_t ic = 0u; ic < MIXED_CHAIN_ADBMS6830_IC; ic++)
+  {
+    if (valid[ic] == 0u)
+    {
+      return 0u;
+    }
+  }
+
+  return 1u;
+}
+
+void MixedChain_Set6830ConfigAPayload(uint8_t adbms6830_index,
+                                      uint8_t payload[MIXED_CHAIN_DATA_BYTES])
+{
+  if (adbms6830_index < MIXED_CHAIN_ADBMS6830_IC)
+  {
+    memcpy(mixed_chain_6830_configa_payloads[adbms6830_index], payload, MIXED_CHAIN_DATA_BYTES);
+    mixed_chain_6830_configa_payload_valid[adbms6830_index] = 1u;
+  }
+}
+
+void MixedChain_Set6830ConfigBPayload(uint8_t adbms6830_index,
+                                      uint8_t payload[MIXED_CHAIN_DATA_BYTES])
+{
+  if (adbms6830_index < MIXED_CHAIN_ADBMS6830_IC)
+  {
+    memcpy(mixed_chain_6830_configb_payloads[adbms6830_index], payload, MIXED_CHAIN_DATA_BYTES);
+    mixed_chain_6830_configb_payload_valid[adbms6830_index] = 1u;
+  }
+}
+
+void MixedChain_SendCommand(uint8_t command[2])
+{
+  uint8_t frame[MIXED_CHAIN_CMD_BYTES];
+  uint16_t cmd_pec;
+
+  frame[0] = command[0];
+  frame[1] = command[1];
+  cmd_pec = Pec15_Calc(2, frame);
+  frame[2] = (uint8_t)(cmd_pec >> 8);
+  frame[3] = (uint8_t)(cmd_pec);
+
+  ad29BmsWakeupIc(MIXED_CHAIN_TOTAL_IC);
+  /* adBmsWakeupIc(MIXED_CHAIN_TOTAL_IC); */
+  ad29BmsCsLow();
+  /* adBmsCsLow(); */
+  ad29spiWriteBytes(frame, MIXED_CHAIN_CMD_BYTES);
+  /* spiWriteBytes(MIXED_CHAIN_CMD_BYTES, frame); */
+  ad29BmsCsHigh();
+  /* adBmsCsHigh(); */
+}
+
+void MixedChain_ReadPackets(uint8_t command[2],
+                            uint8_t packets[MIXED_CHAIN_TOTAL_IC][MIXED_CHAIN_PACKET_BYTES],
+                            uint8_t pec_error[MIXED_CHAIN_TOTAL_IC],
+                            uint8_t cmd_counter[MIXED_CHAIN_TOTAL_IC])
+{
+  uint8_t frame[MIXED_CHAIN_CMD_BYTES];
+  uint8_t raw[MIXED_CHAIN_TOTAL_IC * MIXED_CHAIN_PACKET_BYTES];
+  uint16_t cmd_pec;
+  uint16_t received_pec;
+  uint16_t calculated_pec;
+
+  frame[0] = command[0];
+  frame[1] = command[1];
+  cmd_pec = Pec15_Calc(2, frame);
+  frame[2] = (uint8_t)(cmd_pec >> 8);
+  frame[3] = (uint8_t)(cmd_pec);
+
+  ad29BmsWakeupIc(MIXED_CHAIN_TOTAL_IC);
+  /* adBmsWakeupIc(MIXED_CHAIN_TOTAL_IC); */
+  ad29BmsCsLow();
+  /* adBmsCsLow(); */
+  ad29spiWriteReadBytes(frame, raw, sizeof(raw));
+  /* spiWriteReadBytes(frame, raw, sizeof(raw)); */
+  ad29BmsCsHigh();
+  /* adBmsCsHigh(); */
+
+  for (uint8_t chain_slot = 0u; chain_slot < MIXED_CHAIN_TOTAL_IC; chain_slot++)
+  {
+    memcpy(packets[chain_slot],
+           &raw[chain_slot * MIXED_CHAIN_PACKET_BYTES],
+           MIXED_CHAIN_PACKET_BYTES);
+    memcpy(MixedChain_LastReadPackets[chain_slot],
+           packets[chain_slot],
+           MIXED_CHAIN_PACKET_BYTES);
+
+    cmd_counter[chain_slot] = (uint8_t)(packets[chain_slot][6] >> 2);
+    received_pec = (uint16_t)(((packets[chain_slot][6] & 0x03u) << 8) |
+                              packets[chain_slot][7]);
+    calculated_pec = pec10_calc(true, MIXED_CHAIN_DATA_BYTES, packets[chain_slot]);
+    pec_error[chain_slot] = (received_pec == calculated_pec) ? 0u : 1u;
+  }
+}
+
+void MixedChain_SendWritePayloads(uint8_t command[2],
+                                  uint8_t payloads[MIXED_CHAIN_TOTAL_IC][MIXED_CHAIN_DATA_BYTES])
+{
+  uint8_t frame[MIXED_CHAIN_CMD_BYTES + (MIXED_CHAIN_TOTAL_IC * MIXED_CHAIN_PACKET_BYTES)];
+  uint16_t cmd_pec;
+  uint16_t data_pec;
+  uint8_t frame_index = 0u;
+
+  frame[frame_index++] = command[0];
+  frame[frame_index++] = command[1];
+  cmd_pec = Pec15_Calc(2, frame);
+  frame[frame_index++] = (uint8_t)(cmd_pec >> 8);
+  frame[frame_index++] = (uint8_t)(cmd_pec);
+
+  for (uint8_t current_ic = MIXED_CHAIN_TOTAL_IC; current_ic > 0u; current_ic--)
+  {
+    uint8_t chain_slot = (uint8_t)(current_ic - 1u);
+
+    memcpy(&frame[frame_index], payloads[chain_slot], MIXED_CHAIN_DATA_BYTES);
+    frame_index = (uint8_t)(frame_index + MIXED_CHAIN_DATA_BYTES);
+
+    data_pec = pec10_calc(false, MIXED_CHAIN_DATA_BYTES, payloads[chain_slot]);
+    frame[frame_index++] = (uint8_t)(data_pec >> 8);
+    frame[frame_index++] = (uint8_t)(data_pec);
+  }
+
+  ad29BmsWakeupIc(MIXED_CHAIN_TOTAL_IC);
+  /* adBmsWakeupIc(MIXED_CHAIN_TOTAL_IC); */
+  ad29BmsCsLow();
+  /* adBmsCsLow(); */
+  ad29spiWriteBytes(frame, sizeof(frame));
+  /* spiWriteBytes(sizeof(frame), frame); */
+  ad29BmsCsHigh();
+  /* adBmsCsHigh(); */
+}
+
+void MixedChain_SendPayloadToSlot(uint8_t command[2],
+                                  uint8_t chain_slot,
+                                  uint8_t payload[MIXED_CHAIN_DATA_BYTES])
+{
+  uint8_t payloads[MIXED_CHAIN_TOTAL_IC][MIXED_CHAIN_DATA_BYTES] = {0};
+
+  /*
+   * Use this only for write commands that are ignored by the other devices in
+   * the chain. For shared write commands such as WRCFGA/WRCFGB, use
+   * MixedChain_SendWritePayloads(), MixedChain_SendAllConfigA(), or
+   * MixedChain_SendAllConfigB(), because every IC latches one payload packet.
+   */
+  mixed_chain_copy_payload(payloads, chain_slot, payload);
+  MixedChain_SendWritePayloads(command, payloads);
+}
+
+void MixedChain_Send2950Payload(uint8_t command[2],
+                                uint8_t payload[MIXED_CHAIN_DATA_BYTES])
+{
+  MixedChain_SendPayloadToSlot(command, MIXED_CHAIN_ADBMS2950_SLOT, payload);
+}
+
+void MixedChain_Send6830Payload(uint8_t command[2],
+                                uint8_t adbms6830_index,
+                                uint8_t payload[MIXED_CHAIN_DATA_BYTES])
+{
+  if (adbms6830_index < MIXED_CHAIN_ADBMS6830_IC)
+  {
+    MixedChain_SendPayloadToSlot(command, mixed_chain_adbms6830_slots[adbms6830_index], payload);
+  }
+}
+
+void MixedChain_Send2950ConfigA(void)
+{
+  if (mixed_chain_all_payloads_valid(mixed_chain_6830_configa_payload_valid) != 0u)
+  {
+    MixedChain_SendAllConfigA(mixed_chain_6830_configa_payloads);
+  }
+}
+
+void MixedChain_Send2950ConfigB(void)
+{
+  if (mixed_chain_all_payloads_valid(mixed_chain_6830_configb_payload_valid) != 0u)
+  {
+    MixedChain_SendAllConfigB(mixed_chain_6830_configb_payloads);
+  }
+}
+
+void MixedChain_SendAllConfigA(uint8_t adbms6830_payloads[MIXED_CHAIN_ADBMS6830_IC][MIXED_CHAIN_DATA_BYTES])
+{
+  uint8_t payloads[MIXED_CHAIN_TOTAL_IC][MIXED_CHAIN_DATA_BYTES] = {0};
+  uint8_t command[2] = {0x00, 0x01};
+
+  adBms2950CreateConfiga(MIXED_CHAIN_ADBMS2950_IC, &IC2950[0]);
+  mixed_chain_copy_payload(payloads, MIXED_CHAIN_ADBMS2950_SLOT, IC2950[0].configa.tx_data);
+
+  for (uint8_t ic = 0u; ic < MIXED_CHAIN_ADBMS6830_IC; ic++)
+  {
+    mixed_chain_copy_payload(payloads, mixed_chain_adbms6830_slots[ic], adbms6830_payloads[ic]);
+  }
+
+  MixedChain_SendWritePayloads(command, payloads);
+}
+
+void MixedChain_SendAllConfigB(uint8_t adbms6830_payloads[MIXED_CHAIN_ADBMS6830_IC][MIXED_CHAIN_DATA_BYTES])
+{
+  uint8_t payloads[MIXED_CHAIN_TOTAL_IC][MIXED_CHAIN_DATA_BYTES] = {0};
+  uint8_t command[2] = {0x00, 0x24};
+
+  adBms2950CreateConfigb(MIXED_CHAIN_ADBMS2950_IC, &IC2950[0]);
+  mixed_chain_copy_payload(payloads, MIXED_CHAIN_ADBMS2950_SLOT, IC2950[0].configb.tx_data);
+
+  for (uint8_t ic = 0u; ic < MIXED_CHAIN_ADBMS6830_IC; ic++)
+  {
+    mixed_chain_copy_payload(payloads, mixed_chain_adbms6830_slots[ic], adbms6830_payloads[ic]);
+  }
+
+  MixedChain_SendWritePayloads(command, payloads);
+}
+
+static void mixed_chain_parse_6830_cell_packet(uint8_t cell_group,
+                                               uint8_t packet[MIXED_CHAIN_PACKET_BYTES])
+{
+  uint8_t cell_index = (uint8_t)(cell_group * 3u);
+
+  if (cell_index < 16u)
+  {
+    MixedChain_6830_CellCodes[cell_index] =
+      (int16_t)((uint16_t)packet[0] | ((uint16_t)packet[1] << 8));
+  }
+
+  if ((uint8_t)(cell_index + 1u) < 16u)
+  {
+    MixedChain_6830_CellCodes[cell_index + 1u] =
+      (int16_t)((uint16_t)packet[2] | ((uint16_t)packet[3] << 8));
+  }
+
+  if ((uint8_t)(cell_index + 2u) < 16u)
+  {
+    MixedChain_6830_CellCodes[cell_index + 2u] =
+      (int16_t)((uint16_t)packet[4] | ((uint16_t)packet[5] << 8));
+  }
+}
+
+static float mixed_chain_get_6830_voltage(int16_t code)
+{
+  return ((code + 10000) * 0.000150f);
+}
+
+static uint8_t mixed_chain_packet_has_nonzero_data(uint8_t packet[MIXED_CHAIN_PACKET_BYTES])
+{
+  for (uint8_t byte = 0u; byte < MIXED_CHAIN_DATA_BYTES; byte++)
+  {
+    if (packet[byte] != 0u)
+    {
+      return 1u;
+    }
+  }
+
+  return 0u;
+}
+
+static uint8_t mixed_chain_pick_rx_slot(uint8_t preferred_slot,
+                                        uint8_t packets[MIXED_CHAIN_TOTAL_IC][MIXED_CHAIN_PACKET_BYTES])
+{
+  uint8_t alternate_slot = (preferred_slot == 0u) ? 1u : 0u;
+
+  if ((MixedChain_LastReadPecError[preferred_slot] == 0u) &&
+      (mixed_chain_packet_has_nonzero_data(packets[preferred_slot]) != 0u))
+  {
+    return preferred_slot;
+  }
+
+  if ((MixedChain_LastReadPecError[alternate_slot] == 0u) &&
+      (mixed_chain_packet_has_nonzero_data(packets[alternate_slot]) != 0u))
+  {
+    return alternate_slot;
+  }
+
+  /* Keep old behavior as the final fallback, but make invalid reads visible. */
+  return preferred_slot;
+}
+
+static void mixed_chain_update_seg1_from_6830_cells(void)
+{
+  for (uint8_t cell = 0u; cell < 12u; cell++)
+  {
+    if (MixedChain_6830_LastReadValid != 0u)
+    {
+      SEG1.CELL_V[cell] = mixed_chain_get_6830_voltage(MixedChain_6830_CellCodes[cell]);
+    }
+    else
+    {
+      SEG1.CELL_V[cell] = 0.0f;
+    }
+  }
+}
+
+void MixedChain_Read2950CurrentAnd6830Cells(void)
+{
+  uint8_t packets[MIXED_CHAIN_TOTAL_IC][MIXED_CHAIN_PACKET_BYTES];
+  uint32_t current_code = 0u;
+  uint8_t selected_6830_slot;
+  uint8_t selected_2950_slot;
+  uint8_t commands[4][2] =
+  {
+    {0x00, 0x04}, /* 2950: RDI,    6830: RDCVA */
+    {0x00, 0x06}, /* 2950: RDVB,   6830: RDCVB */
+    {0x00, 0x08}, /* 2950: RDIVB1, 6830: RDCVC */
+    {0x00, 0x0A}  /* 2950: RDV1A,  6830: RDCVD */
+  };
+
+  MixedChain_6830_LastReadValid = 0u;
+  MixedChain_2950_LastReadValid = 0u;
+
+  for (uint8_t group = 0u; group < 4u; group++)
+  {
+    MixedChain_ReadPackets(commands[group],
+                           packets,
+                           MixedChain_LastReadPecError,
+                           MixedChain_LastReadCmdCounter);
+
+    selected_6830_slot = mixed_chain_pick_rx_slot(MIXED_CHAIN_ADBMS6830_RX_SLOT0, packets);
+    MixedChain_6830_LastRxSlot = selected_6830_slot;
+
+    if ((MixedChain_LastReadPecError[selected_6830_slot] == 0u) &&
+        (mixed_chain_packet_has_nonzero_data(packets[selected_6830_slot]) != 0u))
+    {
+      mixed_chain_parse_6830_cell_packet(group, packets[selected_6830_slot]);
+      MixedChain_6830_LastReadValid = 1u;
+    }
+
+    selected_2950_slot = (selected_6830_slot == 0u) ? 1u : 0u;
+    MixedChain_2950_LastRxSlot = selected_2950_slot;
+
+    if ((group == 0u) && (MixedChain_LastReadPecError[selected_2950_slot] == 0u))
+    {
+      adBms2950ParseCurrentRegData(MIXED_CHAIN_ADBMS2950_IC, &IC2950[0], packets[selected_2950_slot]);
+      current_code = IC2950[0].i.i1;
+      MixedChain_2950_LastReadValid = 1u;
+    }
+    else if ((group == 2u) && (MixedChain_LastReadPecError[selected_2950_slot] == 0u))
+    {
+      adBms2950ParseIVbatRegData(MIXED_CHAIN_ADBMS2950_IC, &IC2950[0], packets[selected_2950_slot]);
+      if (IC2950[0].ivbat.i1 != 0u)
+      {
+        current_code = IC2950[0].ivbat.i1;
+        MixedChain_2950_LastReadValid = 1u;
+      }
+    }
+  }
+
+  TS_Current = getCurrent(current_code);
+  mixed_chain_update_seg1_from_6830_cells();
+}
+
+void BMS2950_StartCurrentConversion(void)
+{
+  adi2950_start_adi1_single_measurment(MIXED_CHAIN_ADBMS2950_IC, &IC2950[0]);
+}
+
+void MixedChain_StartContinuous6830CellConversion(void)
+{
+  uint8_t command[2] = {0x03, 0xF0};
+
+  /*
+   * ADBMS6830 ADCV equivalent:
+   *   RD_ON + CONTINUOUS + DISCHARGE_PERMITTED + RESET_FILTER + OW_OFF_ALL_CH.
+   * Use the mixed-chain command path so the 2950 + 6830 chain gets one
+   * consistent CS/wakeup/SPI framing sequence.
+   */
+  MixedChain_SendCommand(command);
+}
+
+void BMS2950_StartContinuousCurrentConversion(void)
+{
+  cmd_description command;
+
+  ad29BmsWakeupIc(MIXED_CHAIN_TOTAL_IC);
+  adBms2950_Adi1(MIXED_CHAIN_ADBMS2950_IC, &IC2950[0], RD_ON, 4, &command);
+  ad29Delay_ms(ADI1_delay_ms);
+}
+
+
+void BMS2950_PrepareConfig(void)
+  {
+      /* adi2950_init_config must only set fields.
+         Remove its two ad29BmsWriteData() calls at the end. */
+      adi2950_init_config(1, &IC2950[0]);
+      adbms_init_loop();
+      /* adBms6830_init_config(MIXED_CHAIN_ADBMS6830_IC, &IC6830[0]); */
+      /* adBms6830_init_config(5, ); */
+
+  }
+
+  void BMS2950_GetWritePacket(uint8_t command[2], uint8_t packet[6])
+  {
+      memset(packet, 0, 6);
+
+      if (command[0] == 0x00 && command[1] == 0x01) {
+          adBms2950CreateConfiga(1, &IC2950[0]);
+          memcpy(packet, IC2950[0].configa.tx_data, 6);
+      }
+      else if (command[0] == 0x00 && command[1] == 0x24) {
+          adBms2950CreateConfigb(1, &IC2950[0]);
+          memcpy(packet, IC2950[0].configb.tx_data, 6);
+      }
+
+      /* PWM writes and other 6830-only data writes keep zero padding. */
+  }
+
+void init_contCurrentConv(void)
+{
+	adi2950_init_config(TOTAL_IC_2950, &IC2950[0]);
+	adi2950_soft_reset(TOTAL_IC_2950, &IC2950[0]);
+
+	adi2950_start_adi1_single_measurment(TOTAL_IC_2950, &IC2950[0]);
+//	HAL_Delay(8);
+}
+void readI (void)
+{
+	adi2950_read_cr_vbat_ivbat_registers(TOTAL_IC_2950, &IC2950[0]);
+
+}
+/** @}*/
+/** @}*/

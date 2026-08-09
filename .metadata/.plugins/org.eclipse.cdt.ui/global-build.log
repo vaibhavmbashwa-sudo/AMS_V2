@@ -1,0 +1,188 @@
+10:17:00 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-gcc "/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/main.c" -mcpu=cortex-m33 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32H523xx -c -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS6830/inc" -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS2950/inc" -I../../Core/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc/Legacy -I../../Drivers/CMSIS/Device/ST/STM32H5xx/Include -I../../Drivers/CMSIS/Include -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Application/User/Core/main.d" -MT"Application/User/Core/main.o" --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -o "Application/User/Core/main.o"
+arm-none-eabi-gcc "../Application/User/ADBMS6830/src/adBms_Application.c" -mcpu=cortex-m33 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32H523xx -c -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS6830/inc" -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS2950/inc" -I../../Core/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc/Legacy -I../../Drivers/CMSIS/Device/ST/STM32H5xx/Include -I../../Drivers/CMSIS/Include -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Application/User/ADBMS6830/src/adBms_Application.d" -MT"Application/User/ADBMS6830/src/adBms_Application.o" --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -o "Application/User/ADBMS6830/src/adBms_Application.o"
+arm-none-eabi-gcc "../Application/User/ADBMS6830/src/custom_calc_func.c" -mcpu=cortex-m33 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32H523xx -c -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS6830/inc" -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS2950/inc" -I../../Core/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc/Legacy -I../../Drivers/CMSIS/Device/ST/STM32H5xx/Include -I../../Drivers/CMSIS/Include -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Application/User/ADBMS6830/src/custom_calc_func.d" -MT"Application/User/ADBMS6830/src/custom_calc_func.o" --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -o "Application/User/ADBMS6830/src/custom_calc_func.o"
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/main.c: In function 'HAL_FDCAN_RxFifo0Callback':
+/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/main.c:581:25: warning: implicit declaration of function 'Parse_Charger_Message' [-Wimplicit-function-declaration]
+  581 |                         Parse_Charger_Message(ChargerRxDataA);
+      |                         ^~~~~~~~~~~~~~~~~~~~~
+arm-none-eabi-gcc -o "AMS_V2.elf" @"objects.list"   -mcpu=cortex-m33 -T"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/STM32H523CETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="AMS_V2.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: AMS_V2.elf
+ 
+arm-none-eabi-size  AMS_V2.elf 
+arm-none-eabi-objdump -h -S AMS_V2.elf  > "AMS_V2.list"
+   text	   data	    bss	    dec	    hex	filename
+  71628	    172	   6276	  78076	  130fc	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+Finished building: AMS_V2.list
+ 
+15:06:05 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-gcc "/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/main.c" -mcpu=cortex-m33 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32H523xx -c -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS6830/inc" -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS2950/inc" -I../../Core/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc/Legacy -I../../Drivers/CMSIS/Device/ST/STM32H5xx/Include -I../../Drivers/CMSIS/Include -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Application/User/Core/main.d" -MT"Application/User/Core/main.o" --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -o "Application/User/Core/main.o"
+arm-none-eabi-gcc -o "AMS_V2.elf" @"objects.list"   -mcpu=cortex-m33 -T"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/STM32H523CETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="AMS_V2.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: AMS_V2.elf
+ 
+arm-none-eabi-size  AMS_V2.elf 
+arm-none-eabi-objdump -h -S AMS_V2.elf  > "AMS_V2.list"
+   text	   data	    bss	    dec	    hex	filename
+  72448	    172	   6300	  78920	  13448	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+Finished building: AMS_V2.list
+ 
+15:34:23 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-size  AMS_V2.elf 
+   text	   data	    bss	    dec	    hex	filename
+  72448	    172	   6300	  78920	  13448	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+15:39:41 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-gcc "/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/main.c" -mcpu=cortex-m33 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32H523xx -c -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS6830/inc" -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS2950/inc" -I../../Core/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc/Legacy -I../../Drivers/CMSIS/Device/ST/STM32H5xx/Include -I../../Drivers/CMSIS/Include -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Application/User/Core/main.d" -MT"Application/User/Core/main.o" --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -o "Application/User/Core/main.o"
+arm-none-eabi-gcc -o "AMS_V2.elf" @"objects.list"   -mcpu=cortex-m33 -T"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/STM32H523CETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="AMS_V2.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: AMS_V2.elf
+ 
+arm-none-eabi-size  AMS_V2.elf 
+arm-none-eabi-objdump -h -S AMS_V2.elf  > "AMS_V2.list"
+   text	   data	    bss	    dec	    hex	filename
+  72812	    172	   6300	  79284	  135b4	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+Finished building: AMS_V2.list
+ 
+19:53:34 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-gcc "/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/main.c" -mcpu=cortex-m33 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32H523xx -c -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS6830/inc" -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS2950/inc" -I../../Core/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc/Legacy -I../../Drivers/CMSIS/Device/ST/STM32H5xx/Include -I../../Drivers/CMSIS/Include -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Application/User/Core/main.d" -MT"Application/User/Core/main.o" --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -o "Application/User/Core/main.o"
+arm-none-eabi-gcc -o "AMS_V2.elf" @"objects.list"   -mcpu=cortex-m33 -T"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/STM32H523CETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="AMS_V2.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: AMS_V2.elf
+ 
+arm-none-eabi-size  AMS_V2.elf 
+arm-none-eabi-objdump -h -S AMS_V2.elf  > "AMS_V2.list"
+   text	   data	    bss	    dec	    hex	filename
+  72856	    172	   6308	  79336	  135e8	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+Finished building: AMS_V2.list
+ 
+19:58:23 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-gcc "../Application/User/ADBMS2950/src/application.c" -mcpu=cortex-m33 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32H523xx -c -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS6830/inc" -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS2950/inc" -I../../Core/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc/Legacy -I../../Drivers/CMSIS/Device/ST/STM32H5xx/Include -I../../Drivers/CMSIS/Include -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Application/User/ADBMS2950/src/application.d" -MT"Application/User/ADBMS2950/src/application.o" --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -o "Application/User/ADBMS2950/src/application.o"
+arm-none-eabi-gcc -o "AMS_V2.elf" @"objects.list"   -mcpu=cortex-m33 -T"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/STM32H523CETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="AMS_V2.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: AMS_V2.elf
+ 
+arm-none-eabi-size  AMS_V2.elf 
+arm-none-eabi-objdump -h -S AMS_V2.elf  > "AMS_V2.list"
+   text	   data	    bss	    dec	    hex	filename
+  72772	    168	   6344	  79284	  135b4	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+Finished building: AMS_V2.list
+ 
+20:00:24 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-size  AMS_V2.elf 
+   text	   data	    bss	    dec	    hex	filename
+  72772	    168	   6344	  79284	  135b4	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+20:02:16 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-gcc "/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/main.c" -mcpu=cortex-m33 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32H523xx -c -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS6830/inc" -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS2950/inc" -I../../Core/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc/Legacy -I../../Drivers/CMSIS/Device/ST/STM32H5xx/Include -I../../Drivers/CMSIS/Include -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Application/User/Core/main.d" -MT"Application/User/Core/main.o" --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -o "Application/User/Core/main.o"
+arm-none-eabi-gcc -o "AMS_V2.elf" @"objects.list"   -mcpu=cortex-m33 -T"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/STM32H523CETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="AMS_V2.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: AMS_V2.elf
+ 
+arm-none-eabi-size  AMS_V2.elf 
+arm-none-eabi-objdump -h -S AMS_V2.elf  > "AMS_V2.list"
+   text	   data	    bss	    dec	    hex	filename
+  72836	    168	   6344	  79348	  135f4	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+Finished building: AMS_V2.list
+ 
+20:02:33 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-size  AMS_V2.elf 
+   text	   data	    bss	    dec	    hex	filename
+  72836	    168	   6344	  79348	  135f4	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+20:04:35 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-size  AMS_V2.elf 
+   text	   data	    bss	    dec	    hex	filename
+  72836	    168	   6344	  79348	  135f4	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+21:23:52 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-size  AMS_V2.elf 
+   text	   data	    bss	    dec	    hex	filename
+  72836	    168	   6344	  79348	  135f4	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+21:53:19 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-size  AMS_V2.elf 
+   text	   data	    bss	    dec	    hex	filename
+  72836	    168	   6344	  79348	  135f4	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+21:59:13 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-gcc "/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/fdcan.c" -mcpu=cortex-m33 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32H523xx -c -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS6830/inc" -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS2950/inc" -I../../Core/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc/Legacy -I../../Drivers/CMSIS/Device/ST/STM32H5xx/Include -I../../Drivers/CMSIS/Include -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Application/User/Core/fdcan.d" -MT"Application/User/Core/fdcan.o" --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -o "Application/User/Core/fdcan.o"
+arm-none-eabi-gcc -o "AMS_V2.elf" @"objects.list"   -mcpu=cortex-m33 -T"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/STM32H523CETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="AMS_V2.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: AMS_V2.elf
+ 
+arm-none-eabi-size  AMS_V2.elf 
+arm-none-eabi-objdump -h -S AMS_V2.elf  > "AMS_V2.list"
+   text	   data	    bss	    dec	    hex	filename
+  72820	    168	   6344	  79332	  135e4	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+Finished building: AMS_V2.list
+ 
+11:44:45 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-gcc "/Users/vaibhavmb/Documents/AMS_2/AMS_V2/Core/Src/main.c" -mcpu=cortex-m33 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32H523xx -c -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS6830/inc" -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS2950/inc" -I../../Core/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc -I../../Drivers/STM32H5xx_HAL_Driver/Inc/Legacy -I../../Drivers/CMSIS/Device/ST/STM32H5xx/Include -I../../Drivers/CMSIS/Include -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Application/User/Core/main.d" -MT"Application/User/Core/main.o" --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -o "Application/User/Core/main.o"
+arm-none-eabi-gcc -o "AMS_V2.elf" @"objects.list"   -mcpu=cortex-m33 -T"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/STM32H523CETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="AMS_V2.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: AMS_V2.elf
+ 
+arm-none-eabi-size  AMS_V2.elf 
+arm-none-eabi-objdump -h -S AMS_V2.elf  > "AMS_V2.list"
+   text	   data	    bss	    dec	    hex	filename
+  73672	    168	   6344	  80184	  13938	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+Finished building: AMS_V2.list
+ 
+11:54:15 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-size  AMS_V2.elf 
+   text	   data	    bss	    dec	    hex	filename
+  73672	    168	   6344	  80184	  13938	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+11:55:38 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-size  AMS_V2.elf 
+   text	   data	    bss	    dec	    hex	filename
+  73672	    168	   6344	  80184	  13938	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+11:56:58 **** Incremental Build of configuration Debug for project AMS_V2 ****
+make -j7 all 
+arm-none-eabi-gcc -mcpu=cortex-m33 -g3 -DDEBUG -c -I"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/Application/User/ADBMS6830" -x assembler-with-cpp -MMD -MP -MF"Application/User/Startup/startup_stm32h523cetx.d" -MT"Application/User/Startup/startup_stm32h523cetx.o" --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -o "Application/User/Startup/startup_stm32h523cetx.o" "../Application/User/Startup/startup_stm32h523cetx.s"
+arm-none-eabi-gcc -o "AMS_V2.elf" @"objects.list"   -mcpu=cortex-m33 -T"/Users/vaibhavmb/Documents/AMS_2/AMS_V2/STM32CubeIDE/STM32H523CETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="AMS_V2.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: AMS_V2.elf
+ 
+arm-none-eabi-size  AMS_V2.elf 
+arm-none-eabi-objdump -h -S AMS_V2.elf  > "AMS_V2.list"
+   text	   data	    bss	    dec	    hex	filename
+  73672	    168	   6344	  80184	  13938	AMS_V2.elf
+Finished building: default.size.stdout
+ 
+Finished building: AMS_V2.list
+ 
