@@ -11094,7 +11094,7 @@ LOAD /Applications/STM32CubeIDE.app/Contents/Eclipse/plugins/com.st.stm32cube.id
  .debug_macro   0x000072ca      0x2df ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_uart.o
  .debug_macro   0x000075a9      0x2c0 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_uart_ex.o
 
-.debug_line     0x00000000    0x2cacf
+.debug_line     0x00000000    0x2cc14
  .debug_line    0x00000000     0x1528 ./Application/User/ADBMS2950/src/adbms_2950.o
  .debug_line    0x00001528      0x650 ./Application/User/ADBMS2950/src/adi_bms_2950cmdlist.o
  .debug_line    0x00001b78     0x29b8 ./Application/User/ADBMS2950/src/adi_bms_2950data.o
@@ -11104,33 +11104,33 @@ LOAD /Applications/STM32CubeIDE.app/Contents/Eclipse/plugins/com.st.stm32cube.id
  .debug_line    0x00007bfa     0x19ff ./Application/User/ADBMS2950/src/print_result.o
  .debug_line    0x000095f9     0x1444 ./Application/User/ADBMS6830/src/adBms6830GenericType.o
  .debug_line    0x0000aa3d      0x89f ./Application/User/Core/adc.o
- .debug_line    0x0000b2dc      0xf05 ./Application/User/Core/fdcan.o
- .debug_line    0x0000c1e1      0x7a1 ./Application/User/Core/gpdma.o
- .debug_line    0x0000c982      0x7fd ./Application/User/Core/gpio.o
- .debug_line    0x0000d17f     0x1310 ./Application/User/Core/main.o
- .debug_line    0x0000e48f      0x8ea ./Application/User/Core/spi.o
- .debug_line    0x0000ed79      0x799 ./Application/User/Core/stm32h5xx_hal_msp.o
- .debug_line    0x0000f512      0x8f4 ./Application/User/Core/stm32h5xx_it.o
- .debug_line    0x0000fe06      0x85c ./Application/User/Core/syscalls.o
- .debug_line    0x00010662      0x538 ./Application/User/Core/sysmem.o
- .debug_line    0x00010b9a      0x9fb ./Application/User/Core/tim.o
- .debug_line    0x00011595      0x852 ./Application/User/Core/usart.o
- .debug_line    0x00011de7       0x7b ./Application/User/Startup/startup_stm32h523cetx.o
- .debug_line    0x00011e62      0xa66 ./Drivers/CMSIS/system_stm32h5xx.o
- .debug_line    0x000128c8      0xfee ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal.o
- .debug_line    0x000138b6     0x2214 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_adc.o
- .debug_line    0x00015aca     0x1c3e ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_adc_ex.o
- .debug_line    0x00017708      0xf35 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_cortex.o
- .debug_line    0x0001863d     0x138c ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_dma.o
- .debug_line    0x000199c9     0x1a63 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_fdcan.o
- .debug_line    0x0001b42c      0xcef ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_gpio.o
- .debug_line    0x0001c11b     0x147e ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_rcc.o
- .debug_line    0x0001d599     0x2489 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_rcc_ex.o
- .debug_line    0x0001fa22     0x2582 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_spi.o
- .debug_line    0x00021fa4     0x44d4 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_tim.o
- .debug_line    0x00026478     0x227b ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_tim_ex.o
- .debug_line    0x000286f3     0x3584 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_uart.o
- .debug_line    0x0002bc77      0xe58 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_uart_ex.o
+ .debug_line    0x0000b2dc     0x104a ./Application/User/Core/fdcan.o
+ .debug_line    0x0000c326      0x7a1 ./Application/User/Core/gpdma.o
+ .debug_line    0x0000cac7      0x7fd ./Application/User/Core/gpio.o
+ .debug_line    0x0000d2c4     0x1310 ./Application/User/Core/main.o
+ .debug_line    0x0000e5d4      0x8ea ./Application/User/Core/spi.o
+ .debug_line    0x0000eebe      0x799 ./Application/User/Core/stm32h5xx_hal_msp.o
+ .debug_line    0x0000f657      0x8f4 ./Application/User/Core/stm32h5xx_it.o
+ .debug_line    0x0000ff4b      0x85c ./Application/User/Core/syscalls.o
+ .debug_line    0x000107a7      0x538 ./Application/User/Core/sysmem.o
+ .debug_line    0x00010cdf      0x9fb ./Application/User/Core/tim.o
+ .debug_line    0x000116da      0x852 ./Application/User/Core/usart.o
+ .debug_line    0x00011f2c       0x7b ./Application/User/Startup/startup_stm32h523cetx.o
+ .debug_line    0x00011fa7      0xa66 ./Drivers/CMSIS/system_stm32h5xx.o
+ .debug_line    0x00012a0d      0xfee ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal.o
+ .debug_line    0x000139fb     0x2214 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_adc.o
+ .debug_line    0x00015c0f     0x1c3e ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_adc_ex.o
+ .debug_line    0x0001784d      0xf35 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_cortex.o
+ .debug_line    0x00018782     0x138c ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_dma.o
+ .debug_line    0x00019b0e     0x1a63 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_fdcan.o
+ .debug_line    0x0001b571      0xcef ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_gpio.o
+ .debug_line    0x0001c260     0x147e ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_rcc.o
+ .debug_line    0x0001d6de     0x2489 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_rcc_ex.o
+ .debug_line    0x0001fb67     0x2582 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_spi.o
+ .debug_line    0x000220e9     0x44d4 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_tim.o
+ .debug_line    0x000265bd     0x227b ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_tim_ex.o
+ .debug_line    0x00028838     0x3584 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_uart.o
+ .debug_line    0x0002bdbc      0xe58 ./Drivers/STM32H5xx_HAL_Driver/stm32h5xx_hal_uart_ex.o
 
 .debug_str      0x00000000   0x138a7c
  .debug_str     0x00000000   0x138a7c ./Application/User/ADBMS2950/src/adbms_2950.o

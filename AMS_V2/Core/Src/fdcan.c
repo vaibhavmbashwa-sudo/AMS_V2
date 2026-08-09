@@ -686,7 +686,7 @@ void CAN_DataTX_1s (void)
 				Debug_DaqCanTxDropCount++;
 				/* Do not stop BMS acquisition if one DAQ frame is missed. */
 			}
-			prevTx = 1;
+			prevTx = 0;
 		}
 
 	}

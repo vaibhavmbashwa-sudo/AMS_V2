@@ -37,15 +37,15 @@ Idx Name          Size      VMA       LMA       File off  Algn
                   CONTENTS, READONLY, DEBUGGING, OCTETS
  16 .debug_macro  00007869  00000000  00000000  0004e0e8  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 17 .debug_line   0002cacf  00000000  00000000  00055951  2**0
+ 17 .debug_line   0002cc14  00000000  00000000  00055951  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 18 .debug_str    00138a7c  00000000  00000000  00082420  2**0
+ 18 .debug_str    00138a7c  00000000  00000000  00082565  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 19 .comment      00000043  00000000  00000000  001bae9c  2**0
+ 19 .comment      00000043  00000000  00000000  001bafe1  2**0
                   CONTENTS, READONLY
- 20 .debug_frame  00009b2c  00000000  00000000  001baee0  2**2
+ 20 .debug_frame  00009b2c  00000000  00000000  001bb024  2**2
                   CONTENTS, READONLY, DEBUGGING, OCTETS
- 21 .debug_line_str 0000006f  00000000  00000000  001c4a0c  2**0
+ 21 .debug_line_str 0000006f  00000000  00000000  001c4b50  2**0
                   CONTENTS, READONLY, DEBUGGING, OCTETS
 
 Disassembly of section .text:
@@ -9526,9 +9526,9 @@ void CAN_DataTX_1s (void)
  8004cd4:	6013      	str	r3, [r2, #0]
 				/* Do not stop BMS acquisition if one DAQ frame is missed. */
 			}
-			prevTx = 1;
+			prevTx = 0;
  8004cd6:	4b02      	ldr	r3, [pc, #8]	@ (8004ce0 <CAN_DataTX_1s+0x174>)
- 8004cd8:	2201      	movs	r2, #1
+ 8004cd8:	2200      	movs	r2, #0
  8004cda:	701a      	strb	r2, [r3, #0]
 		}
 
