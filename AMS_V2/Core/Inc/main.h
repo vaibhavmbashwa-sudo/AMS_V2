@@ -161,6 +161,7 @@ extern uint16_t AMS_Charg_V;
 extern uint8_t SDC_FLAG ;
 extern uint8_t SDC_V_CHECK ;
 extern uint8_t SDC_Temp_CHECK;
+extern uint8_t SDC_ADC_CHECK;
 extern uint8_t FAN_CTRL;
 extern uint8_t FAN_CTRL1;
 extern uint8_t FAN_CTRL2;

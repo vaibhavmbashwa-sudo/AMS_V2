@@ -54,6 +54,7 @@
 #define SDC_MIN_VALID_CELL_V   (1.00F)
 #define SDC_VOLTAGE_CHECK_ENABLED  (1u)
 #define SDC_TEMP_CHECK_ENABLED     (1u)
+#define SDC_ADC_BAD_READ_TRIP_COUNT (4u)
 #define CHARGE_CURRENT_MIN_DA      (20u)   /* 2.0 A, charger protocol uses 0.1 A/bit */
 #define CHARGE_CURRENT_MAX_DA      (45u)   /* 4.5 A */
 #define CHARGE_CURRENT_BALANCE_DA  (10u)   /* 1.0 A */
@@ -99,6 +100,7 @@ uint8_t Charge_1Amp = 0;
 uint8_t SDC_Temp_CHECK = 0;
 uint8_t SDC_FLAG =0;
 uint8_t SDC_V_CHECK = 0;
+uint8_t SDC_ADC_CHECK = 0;
 uint8_t FAN_CTRL=0;
 uint8_t FAN_CTRL1=0;
 uint8_t FAN_CTRL2=0;
@@ -211,7 +213,7 @@ static void SDC_UpdateFlags(void)
     SDC_Temp_CHECK = 0u;
   }
 
-  SDC_FLAG = ((SDC_V_CHECK != 0u) || (SDC_Temp_CHECK != 0u)) ? 1u : 0u;
+  SDC_FLAG = ((SDC_V_CHECK != 0u) || (SDC_Temp_CHECK != 0u) || (SDC_ADC_CHECK != 0u)) ? 1u : 0u;
 }
 
 static void Charge_UpdateBalancingAndCurrent(uint8_t active6830Count, uint8_t cfgB6830[5][6])
@@ -659,10 +661,16 @@ int main(void)
 				  {
 					  mixedChainBadReadCount++;
 				  }
+
+				  if (mixedChainBadReadCount >= SDC_ADC_BAD_READ_TRIP_COUNT)
+				  {
+					  SDC_ADC_CHECK = 1u;
+				  }
 			  }
 			  else
 			  {
 				  mixedChainBadReadCount = 0u;
+				  SDC_ADC_CHECK = 0u;
 			  }
 		  }
 
